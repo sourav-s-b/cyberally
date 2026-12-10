@@ -227,7 +227,7 @@ class JointRecorder:
 
 def run_team_episode(policy, seed, steps, hook=None, recorder=None,
                      guide_policy=None, guide_steps=0, env_factory=None,
-                     reward_hook=None, **env_kw):
+                     reward_hook=None, step_hooks=None, **env_kw):
     """Joint rollout. Returns per-tick team rewards plus the forced-vs-
     sampled split. Hook calls are sampled actor decisions; everything else
     is forced heuristic behavior, split into:
@@ -306,6 +306,8 @@ def run_team_episode(policy, seed, steps, hook=None, recorder=None,
                 cats["lockout_sleep"] += 1
             else:
                 cats["idle"] += 1
+        if step_hooks is not None and hasattr(step_hooks, "before_step"):
+            step_hooks.before_step(env, tick, actions)
         _, rew, terminated, truncated, _ = env.step(actions)
         native = float(rew[0])
         native_rewards.append(native)
@@ -317,6 +319,8 @@ def run_team_episode(policy, seed, steps, hook=None, recorder=None,
             name, host = decode_index(env, agent, actions[agent])
             if name == "Analyse" and host is not None:
                 analysed.add((agent, host))
+        if step_hooks is not None and hasattr(step_hooks, "after_step"):
+            step_hooks.after_step(env, tick, actions, rew)
         if terminated or truncated:
             break
     if recorder is not None:

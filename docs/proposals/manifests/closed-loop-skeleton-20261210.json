@@ -1,0 +1,69 @@
+{
+  "status": "skeleton, not frozen; dev seeds for mechanics smoke only",
+  "seed_audit": "7632-7639 free on 2026-12-10 per blue.training.seed_audit --free-blocks 8",
+  "note": "Run seed_audit again and freeze before a real cycle; skeleton is not a result.",
+  "generation": {
+    "schema_version": "cyberally-closed-loop-v1",
+    "pool_id": "blue-scenario-pool-closed-loop",
+    "generation": 1,
+    "parent_generation": null,
+    "red_regimes": [
+      "discovery",
+      "finite"
+    ],
+    "red_schedule": "alternating_discovery_finite_each_iteration",
+    "seed_plan": {
+      "train": [
+        7632,
+        7633
+      ],
+      "new": [
+        7634,
+        7635
+      ],
+      "old": [
+        7636,
+        7637
+      ],
+      "retention": [
+        7638,
+        7639
+      ]
+    },
+    "source_commit": "8a0fec9f29d45b5122f9682ac670afcbf6b634aa"
+  },
+  "candidates": [
+    {
+      "schema_version": "cyberally-closed-loop-v1",
+      "candidate_id": "blue-scenario-pool-closed-loop-g1-fixed-rng0",
+      "pool_id": "blue-scenario-pool-closed-loop",
+      "generation": 1,
+      "arch": "fixed",
+      "training_rng": 0,
+      "out_dir": "blue\\results\\closed_loop\\closed-loop-smoke-20261210\\blue-scenario-pool-closed-loop-g1-fixed-rng0",
+      "eval_dir": "blue\\results\\closed_loop\\closed-loop-smoke-20261210\\blue-scenario-pool-closed-loop-g1-fixed-rng0\\eval",
+      "train_seeds": [
+        7632,
+        7633
+      ],
+      "new_eval_seeds": [
+        7634,
+        7635
+      ],
+      "old_eval_seeds": [
+        7636,
+        7637
+      ],
+      "retention_seeds": [
+        7638,
+        7639
+      ]
+    }
+  ],
+  "gate": {
+    "min_new_lower_bound": 0.0,
+    "max_regression": 10.0,
+    "bootstrap_reps": 10000,
+    "bootstrap_seed": 20261025
+  }
+}

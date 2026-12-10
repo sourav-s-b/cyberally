@@ -29,6 +29,7 @@ from blue.harness.scoring import MLScorer, sha256
 from blue.policies.ordered import LancerValues, OrderedPolicy
 from blue.training import event_time_rl as et
 from blue.training import mappo_guide as mg
+from blue.xai_capture import XaiEpisodeCapture
 
 
 def actor_for(arch, hidden):
@@ -298,12 +299,14 @@ def evaluate(args):
     learned.eval()
     report = {"claim": "pilot descriptive only",
               "train_manifest": m, "eval_seeds": args.eval_seeds,
-              "results": {}}
+              "results": {}, "xai": {}, "xai_siem": {}}
     if args.arch in ("hybrid", "fixed"):
         report["router_gate"] = {}
     for red in ("discovery", "finite"):
         report["results"][red] = {"strict_lancer": {}, "untrained": {},
                                   "learned": {}}
+        report["xai"][red] = {}
+        report["xai_siem"][red] = {}
         if args.arch in ("hybrid", "fixed"):
             report["router_gate"][red] = {}
         for seed in args.eval_seeds:
@@ -331,10 +334,21 @@ def evaluate(args):
             trained = StrictHarnessPolicy(audit, record_requests=True)
             if args.arch in ("hybrid", "fixed"):
                 learned.begin_gate_capture()
+            capture = XaiEpisodeCapture(
+                seed=seed, horizon=cfg["steps"],
+                policy=f"learned:{args.arch}", red_agent=red)
             result = mg.run_team_episode(
                 trained, seed, cfg["steps"], hook=audit, recorder=audit,
-                env_factory=env_factory(red))
+                env_factory=env_factory(red), step_hooks=capture)
             report["results"][red]["learned"][str(seed)] = result
+            episode_xai = capture.summary(terminated=True)
+            report["xai"][red][str(seed)] = episode_xai
+            siem_name = f"{Path(args.out).stem}_{red}_{seed}.ndjson"
+            siem_path = Path(args.out).parent / "xai" / siem_name
+            siem_path.parent.mkdir(parents=True, exist_ok=True)
+            siem_path.write_text("".join(
+                json.dumps(row) + "\n" for row in capture.decisions))
+            report["xai_siem"][red][str(seed)] = str(siem_path)
             if args.arch in ("hybrid", "fixed"):
                 gates = learned.end_gate_capture()
                 report["router_gate"][red][str(seed)] = {

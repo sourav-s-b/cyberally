@@ -599,3 +599,55 @@ uncommitted repo changes were present before this work and must be preserved.
   verified-clearance metric, LLM narrator, MITRE mapping, counterfactuals.
 - **Uncommitted:** all changes still local on `phase-one-final-review` (9 modified + 3 untracked);
   await explicit commit/push request.
+
+### Change 004 — committed XAI slice on dedicated branch
+- **Branch:** created `blue/xai-factual-slice` from `phase-one-final-review` (per user request, not
+  main). Two commits: `0e19198` portable remote-train/Windows-safe tests; `8a0fec9` factual
+  per-decision + per-episode XAI with SIEM export (12 files incl. `blue/xai.py`,
+  `blue/tests_blue/test_xai.py`, frontend, SIEM format, status doc). Repo-local git identity set
+  to existing author on user's instruction. Working tree cleaned of these changes.
+
+### Change 005 — clean held-out eval (#2) + versioned closed-loop driver (#3), not committed
+- **#2 held-out eval:** ran `architecture_compare eval` for `set`/`fixed`/`hybrid` **RNG 0** on the
+  pre-registered block **8417–8432**, both Red regimes, 400 steps, strict Lancer+guard and untrained
+  controls, ~30 min (3 workers × 1 thread). Analysis via new `loop_eval/analyze_arch_eval.py`
+  (paired bootstrap 10 000, seed 20261025). **Verdict: fixed-0.5 blend does NOT reproduce its
+  +12.2 claim** (macro −0.09; all CIs cross zero). Learned gate `hybrid` +7.41 vs Lancer and +7.50
+  vs fixed, but CIs cross zero → **no robust learned win**; Lancer+guard remains baseline.
+  Single training RNG → descriptive, not confirmation.
+- **#3 closed-loop:** added `loop_eval/closed_loop.py` (schema `cyberally-closed-loop-v1`):
+  generation freeze → per-RNG candidates → retrain with coverage guard → eval new/old/retention →
+  predeclared paired gate (new lower bound > 0, no old/retention regression) → promote/reject →
+  versioned manifest. Tests `loop_eval/tests` **15 passed**. Skeleton
+  `docs/proposals/manifests/closed-loop-skeleton-20261210.json` (dev seeds 7632–7639 audited free,
+  smoke only). Mechanics **smoke run** (1 iter × 2 ep × 60 steps) completed end-to-end, gate
+  `rejected`, full `cycle_manifest.json` — pipeline validated, not a policy result.
+- **Files:** `loop_eval/{__init__,closed_loop,analyze_arch_eval}.py`,
+  `loop_eval/tests/{test_closed_loop,test_analyze_arch_eval}.py`,
+  `docs/status/heldout-and-closedloop-20261210.md`, skeleton manifest. **Not committed.**
+- **Validation:** `pytest loop_eval/tests blue/tests_blue/test_xai.py` = 19 passed;
+  `scripts/check_source.py` 372 files OK; `git diff --check` clean.
+- **Status:** #2 done (honest negative/descriptive). #3 driver + smoke done; real multi-generation
+  cycle remains compute-bound. Await commit/push decision.
+
+
+### Change 006 — combined cycle report + per-episode XAI in closed-loop; committed
+- **Combine:** new `loop_eval/cycle_report.py` joins each closed-loop candidate's per-suite paired
+  gate statistics (new / old / retention), promote/reject decision, actor SHA-256, rationale,
+  frozen generation, gate thresholds and promoted result into one machine-readable
+  `cycle_report.json`; schema `cyberally-cycle-report-v1`. Built purely by reorganising recorded
+  facts; `missing_xai` is marked and nothing is invented.
+- **XAI integration:** `architecture_compare eval` now emits factual per-episode XAI
+  (`build_episode_summary`) plus per-decision SIEM NDJSON for the learned actor on every evaluated
+  seed (new + old + retention, Discovery + Finite), stored under `xai` / `xai_siem`. Reuses
+  `blue.xai`; per-episode XAI for the learned actor only; no new claims. `XaiEpisodeCapture`
+  (`blue/xai_capture.py`) reproduces dashboard snapshot logic headlessly.
+  `mappo_guide.run_team_episode` gains an optional additive `step_hooks` (`before_step` /
+  `after_step`); no behaviour change when unset.
+- **Cycle report wiring:** `loop_eval.closed_loop.run_cycle` preserves each candidate's eval
+  report and writes `cycle_report.json`; `cycle_manifest.json` gains `cycle_report`.
+- **Tests:** `loop_eval/tests/test_cycle_report.py` (fidelity, missing-XAI, no-fabrication,
+  roundtrip). Full suite `pytest blue/tests_blue red/tests loop_eval/tests` = **465 passed, 9
+  skipped**; `scripts/check_source.py` OK; `git diff --check` clean.
+- **Real cycle:** run one real closed-loop cycle on branch `blue/xai-factual-slice`; push branch
+  only, **not** main.
