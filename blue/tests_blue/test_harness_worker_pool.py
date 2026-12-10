@@ -1,13 +1,21 @@
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 
 ROOT = Path(__file__).resolve().parents[2]
 
+requires_posix_bash = pytest.mark.skipif(
+    os.name != "posix" or shutil.which("bash") is None,
+    reason="xargs pool script needs a POSIX bash + fcntl environment")
 
+
+@requires_posix_bash
 def test_xargs_pool_bounds_real_child_processes(tmp_path):
     worker = tmp_path / "worker.py"
     worker.write_text('''

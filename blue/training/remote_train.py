@@ -39,6 +39,7 @@ import argparse
 import json
 import os
 import random
+import shutil
 import subprocess
 import sys
 import threading
@@ -214,11 +215,11 @@ def save_ckpt(out, actor, critic, opt, gen_state, it, track=None):
     # Rename-then-replace: a kill between the two leaves `latest` intact
     # under a different name instead of deleting the only good checkpoint.
     if os.path.isdir(old):
-        subprocess.run(["rm", "-rf", trash], check=False)
+        shutil.rmtree(trash, ignore_errors=True)
         os.rename(old, trash)
     os.replace(tmp, old)
-    subprocess.run(["rm", "-rf", trash], check=False)
-    with open(os.path.join(out, "LATEST"), "w") as f:
+    shutil.rmtree(trash, ignore_errors=True)
+    with open(os.path.join(out, "LATEST_ITER"), "w") as f:
         f.write(str(it))
 
 
