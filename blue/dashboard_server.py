@@ -33,6 +33,7 @@ try:
     )
     from blue.model_catalog import catalog as model_catalog, get_model
     from blue.model_bundle import install_bundled_models
+    from blue.xai import build_decision_explanation, build_episode_summary
 except ModuleNotFoundError as exc:
     raise SystemExit(
         "CAGE4 dashboard dependencies are missing from this Python interpreter. "
@@ -127,6 +128,56 @@ class Dashboard:
             return SleepBaseline()
         raise ValueError("unknown Blue policy")
 
+    def _build_policy(self, model, policy_name: str, seed: int):
+        if model is None:
+            return self._policy(policy_name, seed), policy_name
+        if model.get("kind") == "set_actor":
+            from blue.policies.setactor import SetActorCheckpointPolicy
+            options = model.get("policy") or {}
+            policy = SetActorCheckpointPolicy(
+                ROOT / model["actor_path"], ROOT / model["scorer_path"],
+                hidden_dim=model["hidden_dim"],
+                bonus=options.get("bonus", 0.25),
+                ml_inputs=options.get("ml_inputs") or "risk",
+                temperature=options.get("temperature", 0.5),
+                explore=options.get("explore", 0.2),
+                max_age=options.get("max_age", 80.0),
+                policy_seed=seed * 997,
+                execution="sample")
+            return policy, model["label"]
+        if model.get("kind") == "harness_residual":
+            from blue.policies.harness_checkpoints import (
+                Main32CheckpointPolicy)
+            policy = Main32CheckpointPolicy(
+                ROOT / model["run_dir"], ROOT / model["scorer_path"],
+                policy_seed=seed * 997)
+            return policy, model["label"]
+        if model.get("kind") == "architecture":
+            from blue.policies.harness_checkpoints import (
+                ArchitectureCheckpointPolicy)
+            policy = ArchitectureCheckpointPolicy(
+                ROOT / model["run_dir"], ROOT / model["scorer_path"],
+                model["arch"],
+                policy_seed=seed * 997 + int(model.get("training_seed", 0)))
+            return policy, model["label"]
+        model_dir = str(ROOT / "blue" / "results" / "models" / model["id"])
+        if model["return_conditioned"]:
+            from blue.policies.eval_rvs import RvSCheckpointPolicy
+            policy = RvSCheckpointPolicy(
+                model_dir, target_return=-80.0,
+                hidden_dim=model["hidden_dim"],
+                env_info=self.env.get_env_info(),
+                agent_type="rnn_factorized",
+                attn_layers=model["attention_layers"])
+        else:
+            from blue.policies.eval_mappo import GreedyCheckpointPolicy
+            policy = GreedyCheckpointPolicy(
+                model_dir, hidden_dim=model["hidden_dim"],
+                env_info=self.env.get_env_info(),
+                agent_type=model["agent_type"],
+                attn_layers=model["attention_layers"])
+        return policy, model["label"]
+
     def start(self, payload: dict) -> dict:
         seed = payload.get("seed", 7629)
         steps = payload.get("steps", 400)
@@ -190,56 +241,15 @@ class Dashboard:
                     temporal_features=temporal_features,
                     include_root_session=include_root_session)
             self.env.reset(seed=seed)
-            if model is None:
-                policy = self._policy(policy_name, seed)
-                policy_label = policy_name
-            elif model.get("kind") == "set_actor":
-                from blue.policies.setactor import SetActorCheckpointPolicy
-                options = model.get("policy") or {}
-                policy = SetActorCheckpointPolicy(
-                    ROOT / model["actor_path"], ROOT / model["scorer_path"],
-                    hidden_dim=model["hidden_dim"],
-                    bonus=options.get("bonus", 0.25),
-                    ml_inputs=options.get("ml_inputs") or "risk",
-                    temperature=options.get("temperature", 0.5),
-                    explore=options.get("explore", 0.2),
-                    max_age=options.get("max_age", 80.0),
-                    policy_seed=seed * 997,
-                    execution="sample")
-                policy_label = model["label"]
-            elif model.get("kind") == "harness_residual":
-                from blue.policies.harness_checkpoints import (
-                    Main32CheckpointPolicy)
-                policy = Main32CheckpointPolicy(
-                    ROOT / model["run_dir"], ROOT / model["scorer_path"],
-                    policy_seed=seed * 997)
-                policy_label = model["label"]
-            elif model.get("kind") == "architecture":
-                from blue.policies.harness_checkpoints import (
-                    ArchitectureCheckpointPolicy)
-                policy = ArchitectureCheckpointPolicy(
-                    ROOT / model["run_dir"], ROOT / model["scorer_path"],
-                    model["arch"],
-                    policy_seed=seed * 997 + int(model.get("training_seed", 0)))
-                policy_label = model["label"]
-            else:
-                model_dir = str(ROOT / "blue" / "results" / "models" / model["id"])
-                if model["return_conditioned"]:
-                    from blue.policies.eval_rvs import RvSCheckpointPolicy
-                    policy = RvSCheckpointPolicy(
-                        model_dir, target_return=-80.0,
-                        hidden_dim=model["hidden_dim"],
-                        env_info=self.env.get_env_info(),
-                        agent_type="rnn_factorized",
-                        attn_layers=model["attention_layers"])
-                else:
-                    from blue.policies.eval_mappo import GreedyCheckpointPolicy
-                    policy = GreedyCheckpointPolicy(
-                        model_dir, hidden_dim=model["hidden_dim"],
-                        env_info=self.env.get_env_info(),
-                        agent_type=model["agent_type"],
-                        attn_layers=model["attention_layers"])
-                policy_label = model["label"]
+            try:
+                policy, policy_label = self._build_policy(
+                    model, policy_name, seed)
+            except Exception as exc:
+                self.env.close()
+                self.env = None
+                self.status = "error"
+                self.error = f"{type(exc).__name__}: {exc}"
+                raise
             policy.reset()
             self.policy = policy
             self.policy_name = policy_label
@@ -313,6 +323,29 @@ class Dashboard:
                         agent: decode_index(self.env, agent, chosen[agent])
                         for agent in wrapper.BLUE_AGENTS
                     }
+                    xai_before = {}
+                    for agent in wrapper.BLUE_AGENTS:
+                        agent_idx = wrapper.BLUE_AGENTS.index(agent)
+                        action, host = decoded[agent]
+                        awaiting_before = self.env._awaiting.get(agent)
+                        tracker = self.env.trackers[agent]
+                        last_result = tracker.last_result.get(host) if host else None
+                        mask = list(self.env.get_avail_agent_actions(agent_idx))
+                        chosen_index = int(chosen[agent])
+                        submitted_legal = bool(
+                            0 <= chosen_index < len(mask)
+                            and mask[chosen_index]
+                        )
+                        xai_before[agent] = {
+                            "action": action,
+                            "target": host,
+                            "evidence_before": tracker.state.get(host, "UNKNOWN") if host else None,
+                            "pending_before": bool(awaiting_before),
+                            "last_action": last_result[0] if last_result else None,
+                            "last_result": last_result[1] if last_result else None,
+                            "submitted_legal": submitted_legal,
+                            "mask_size": int(sum(1 for value in mask if value)),
+                        }
                     _, rewards, terminated, truncated, _ = self.env.step(chosen)
                     if hasattr(self.policy, "observe_step"):
                         self.policy.observe_step(chosen, rewards)
@@ -324,6 +357,9 @@ class Dashboard:
                         "reward": round(reward, 4),
                         "cumulative": round(self.cumulative_reward, 4),
                     })
+                    policy_name = self.policy_name or type(self.policy).__name__
+                    policy_rationale = getattr(self.policy, "last_reason", None)
+                    mechanism = getattr(self.policy, "last_mechanism", None) or type(self.policy).__name__
                     for agent in wrapper.BLUE_AGENTS:
                         action, host = decoded[agent]
                         observation = self.env.env.get_last_observation(agent).data
@@ -334,9 +370,34 @@ class Dashboard:
                             result = "pending"
                         else:
                             result = "issued"
+                        before = xai_before[agent]
+                        tracker = self.env.trackers[agent]
+                        evidence_after = tracker.state.get(host, "UNKNOWN") if host else None
+                        zone_label = _host_zone(host)[1] if host else None
+                        xai_result = result if action not in ("Sleep", "Monitor") else None
+                        explanation = build_decision_explanation(
+                            step=self.tick,
+                            agent=agent,
+                            action=action,
+                            target=host,
+                            result=xai_result,
+                            policy=policy_name,
+                            evidence_before=before["evidence_before"],
+                            evidence_after=evidence_after,
+                            pending_before=before["pending_before"],
+                            pending_after=bool(self.env._awaiting.get(agent)),
+                            last_action=before["last_action"],
+                            last_result=before["last_result"],
+                            submitted_legal=before["submitted_legal"],
+                            mask_size=before["mask_size"],
+                            mechanism=mechanism,
+                            policy_rationale=str(policy_rationale) if policy_rationale else None,
+                            zone_label=zone_label,
+                        )
                         self._event("defense", f"Chose {action} on {host}", {
                             "agent": agent, "action": action, "target": host,
                             "result": result, "reward": reward,
+                            "explanation": explanation,
                         })
                         self.blue_trace.appendleft({
                             "time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -346,6 +407,7 @@ class Dashboard:
                             "target": host,
                             "result": result,
                             "reward": round(reward, 4),
+                            "explanation": explanation,
                         })
                     self._capture_red_trace()
                     red_total, red_root = count_compromised(self.env)
@@ -449,6 +511,7 @@ class Dashboard:
                 "tick": 0, "horizon": self.steps, "events": [],
                 "speed": self.speed, "reward_history": [],
                 "red_llm": None, "red_trace": [], "blue_trace": [],
+                "xai_episode": build_episode_summary({"status": "idle", "events": []}),
             }
         compromised, root = count_compromised(self.env)
         hosts = []
@@ -471,9 +534,11 @@ class Dashboard:
                                        else None),
                     "last_action": last_result[0] if last_result else None,
                     "last_result": last_result[1] if last_result else None,
+                    "last_analysis": getattr(tracker, "last_analysis", {}).get(host) if host else None,
+                    "last_remediation": getattr(tracker, "last_remediation", {}).get(host) if host else None,
                 })
         elapsed = max(0, int(time.monotonic() - self.started_at)) if self.started_at else 0
-        return {
+        state = {
             "status": self.status,
             "connected": True,
             "simulator": "CybORG CAGE4 EnterpriseScenarioGenerator",
@@ -501,6 +566,8 @@ class Dashboard:
             "events": list(self.events),
             "error": self.error,
         }
+        state["xai_episode"] = build_episode_summary(state)
+        return state
 
     def state(self) -> dict:
         with self.lock:
@@ -567,6 +634,11 @@ class Dashboard:
                 "blue_policy": self.policy_name,
                 "agents": agents,
                 "blue_trace": list(self.blue_trace),
+                "xai_per_decision": [
+                    entry["explanation"] for entry in self.blue_trace
+                    if entry.get("explanation")
+                ],
+                "xai_episode_source": "/api/state#xai_episode",
                 "view_scope": "Blue-owned hosts, retained Blue observations and Blue evidence tracker only.",
             }
 
@@ -680,6 +752,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(404, {"error": "unknown API endpoint"})
         except (ValueError, json.JSONDecodeError) as exc:
             return self._json(400, {"error": str(exc)})
+        except Exception as exc:
+            print(f"[dashboard] request failed: {type(exc).__name__}: {exc}")
+            return self._json(500, {
+                "error": f"{type(exc).__name__}: {exc}",
+            })
 
 
 def main() -> None:

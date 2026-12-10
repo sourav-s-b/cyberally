@@ -1184,7 +1184,7 @@ export default function DashboardView({
 
           ) : null}
 
-          {isAnalyst ? <AnalystView blueView={blueView} /> : null}
+          {isAnalyst ? <AnalystView blueView={blueView} xaiEpisode={episode?.xai_episode} /> : null}
 
         </main>
 
