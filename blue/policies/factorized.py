@@ -21,6 +21,16 @@ vendor edit is needed (register at runtime, see blue.training.mappo).
 Slot width derives from input_shape so root-session ablations keep working:
 slot_feats = (input_shape - n_agents) // 51. Requires args.n_agents
 (BasicMAC's config namespace always carries it).
+
+F2 (Phase 1 fix): in the legacy head the history vector ``h`` enters the host
+and cmd heads only through the slot-constant ctx block, so for a fixed
+command its contribution is identical for every slot and cancels in
+host-vs-host logit differences -- history could never change which host a
+command targets. ``args.bilinear_history`` (opt-in, default off so existing
+checkpoint layouts load unchanged, same pattern as attn_layers/rtg_dim)
+adds a bilinear slot x history term ``sum_s emb_s * (W h)_s`` to the host
+score: history can then flip same-command host ranking. The flat
+``host + cmd`` decomposition is preserved (the term is host-only).
 """
 
 import torch
@@ -62,6 +72,12 @@ class FactorizedRNNAgent(nn.Module):
         # lets slots compare staleness/suspicion pairwise instead of routing
         # through the dense bottleneck. 0 = off (behavior identical).
         # Attention runs on slot embeddings only (ctx is slot-constant).
+        # F2 bilinear history term (see module docstring). Default off:
+        # no new parameters, legacy checkpoints load bit-identically.
+        self.bilinear_history = bool(
+            int(getattr(args, "bilinear_history", 0) or 0))
+        if self.bilinear_history:
+            self.history_proj = nn.Linear(hidden, SLOT_EMB)
         self.attn_layers = int(getattr(args, "attn_layers", 0) or 0)
         if self.attn_layers > 0:
             layer = nn.TransformerEncoderLayer(
@@ -94,6 +110,12 @@ class FactorizedRNNAgent(nn.Module):
             emb = self.slot_attn(emb)
         he = torch.cat([emb, ctx], dim=-1)
         host = self.host_head(he).squeeze(-1)          # (b, 51)
+        if self.bilinear_history:
+            # Non-cancelling history term: per-slot interaction of the slot
+            # embedding with a projection of the recurrent history. Zero
+            # slot embeddings (padded slots) contribute exactly 0.
+            bil = (emb * self.history_proj(h).unsqueeze(1)).sum(-1)
+            host = host + bil
         cmd = self.cmd_head(he)                        # (b, 51, 3)
         glob = self.global_head(torch.cat([h, ids], dim=-1))  # (b, 2)
         flat = torch.empty(b, 2 + N_SLOTS * N_CMD, device=inputs.device,

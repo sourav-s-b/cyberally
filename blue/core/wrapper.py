@@ -74,6 +74,47 @@ AGENT_MAX_HOSTS = tuple(n * PER_SUBNET_MAX_HOSTS
                         for n in AGENT_SUBNET_COUNTS)  # (17, 17, 17, 17, 51)
 WRAPPER_VERSION = "foundation-v3"
 
+# F3 (Phase 1, reconciliation): realized per-subnet host counts are bounded by
+# the scenario constants. Exceeding them breaks upstream
+# BlueFixedActionWrapper indexing, so the wrapper must fail loudly naming the
+# bound instead of truncating or mis-indexing (never silent).
+MAX_USER_HOSTS_PER_SUBNET = EnterpriseScenarioGenerator.MAX_USER_HOSTS
+MAX_SERVER_HOSTS_PER_SUBNET = EnterpriseScenarioGenerator.MAX_SERVER_HOSTS
+
+
+def check_subnet_capacity(hostnames, agent=None):
+    """Raise if realized users/subnet > MAX_USER_HOSTS or servers/subnet >
+    MAX_SERVER_HOSTS. Counts are per subnet (agent 4's three subnets are
+    judged separately, never summed); `_router` hosts are not counted.
+    Hostnames follow the scenario naming `<subnet>_user_host_<i>` /
+    `<subnet>_server_host_<i>` / `<subnet>_router`; unrecognized names are
+    ignored rather than guessed at."""
+    counts = {}
+    for host in hostnames:
+        if "_user_host_" in host:
+            subnet, kind = host.split("_user_host_", 1)[0], "user"
+        elif "_server_host_" in host:
+            subnet, kind = host.split("_server_host_", 1)[0], "server"
+        else:
+            continue
+        counts.setdefault(subnet, {"user": 0, "server": 0})[kind] += 1
+    who = agent or "agent"
+    for subnet in sorted(counts):
+        n_user = counts[subnet]["user"]
+        if n_user > MAX_USER_HOSTS_PER_SUBNET:
+            raise ValueError(
+                f"{who}: subnet {subnet!r} has {n_user} user hosts, exceeding "
+                f"MAX_USER_HOSTS={MAX_USER_HOSTS_PER_SUBNET} per subnet; "
+                f"upstream BlueFixedActionWrapper indexing would break, "
+                f"refusing to truncate")
+        n_server = counts[subnet]["server"]
+        if n_server > MAX_SERVER_HOSTS_PER_SUBNET:
+            raise ValueError(
+                f"{who}: subnet {subnet!r} has {n_server} server hosts, "
+                f"exceeding MAX_SERVER_HOSTS={MAX_SERVER_HOSTS_PER_SUBNET} "
+                f"per subnet; upstream BlueFixedActionWrapper indexing would "
+                f"break, refusing to truncate")
+
 # Reward-shaping magnitudes (v1). Applied ONLY when shaping is enabled
 # (training); evaluation always scores native rewards. Privileged true
 # state may inform REWARDS (coach may know the score); only Blue-visible
@@ -229,6 +270,7 @@ class CC4MARLEnv:
             base = deepcopy(self.cyborg.get_observation(agent))
             hosts = sorted(h for h, value in base.items()
                            if isinstance(value, dict) and "System info" in value)
+            check_subnet_capacity(hosts, agent=agent)
             bound = self.max_hosts_per_agent[i]
             if len(hosts) > bound:
                 raise ValueError(f"{agent} has {len(hosts)} hosts; max_hosts="

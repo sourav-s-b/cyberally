@@ -1,5 +1,73 @@
 # Blue session update
 
+## Phase 1 fix-now (Blue lane): F2/F3/F4/F7-lite done, no seeds (2026-12-16)
+
+Branch `blue/research`, created from `phase-one-final-review` @ `7210506`.
+Pre-existing dirty work preserved untouched: F1 §7 in
+`docs/current-state.md`, `frontend/src/components/LogsTable.jsx`, untracked
+wave docs + `docs/user-guides/`. Task source:
+`docs/plans/updated-task-list-20261216.md` Phase 1 (Sourav lane). Phase 0
+(D1 merge, seed-ledger reconciliation, D14, D2) is **not** done and still
+blocks all Phase‑2 seed spend; F5 (Esther), F8 (Rohit) and the planner-config
+confirmation (Abhinav) were not started — other owners.
+
+- **F3 wrapper capacity assertion** (`blue/core/wrapper.py`):
+  `check_subnet_capacity()` raises naming `MAX_USER_HOSTS=10` /
+  `MAX_SERVER_HOSTS=6` per subnet (counts per subnet, never summed across
+  agent 4's three subnets), called in `reset()` beside the existing total
+  bound check. Upstream `BlueFixedActionWrapper` guard filed as a note:
+  `docs/coordination/environment-upstream-wrapper-capacity.md`.
+- **F2 bilinear scorer fix** (`blue/policies/factorized.py`, opt-in
+  `args.bilinear_history`, default off): adds `sum(emb_s · (W h)_s)` to the
+  host score. The legacy additive ctx term is slot-constant and cancels in
+  same-command host-vs-host differences (proven by
+  `test_legacy_additive_history_cancels_in_host_ranking`); the bilinear term
+  flips ranking with history and is exactly 0 on padded slots. Default-off
+  preserves every existing checkpoint layout (same pattern as
+  `attn_layers`/`rtg_dim`); flat `host+cmd` decomposition unchanged. No
+  behaviour/performance claim beyond expressivity. Follow-up before any
+  training use: thread `bilinear_history` through training entry points and
+  checkpoint manifests like `attn_layers`.
+- **F7-lite OP3 logger patch** (`blue/training/log_transitions.py`, schema
+  `op3-logs-v2`, freeze-don't-migrate): +pending flag (`env._awaiting` at
+  decision time), +behaviour propensity (1.0 deterministic, 1/n_legal
+  random, eps-mixture for the new `eps_guard` arm at ε=0.1 default),
+  +`--red-agent` (default `finite` = v1 recipe), +`--eps-guard-epsilon`.
+  **Bug found and fixed in v2:** v1 `main()` recorded distinct random
+  policy seeds (1000·s/2000·s/3000·s) per job but `log_episode` never
+  received them — all three random jobs per sim seed built
+  `MaskedRandomBaseline(seed=sim_seed)` and were identical repeats.
+  `pol_seed` is now threaded (legacy direct-caller fallback unchanged);
+  v1 logs are not migrated or reinterpreted.
+- **F4 Z4 ordering check** (`blue/analysis/z4_ordering_check.py`, report
+  `docs/research/layer1-z4-ordering-check-20261216.md`): magnitudes exact
+  from `BlueRewardMachine`, rates as sensitivity grid (7 settings).
+  Kendall tau-b (Lancer canonical score vs derived direct cost rate,
+  207 cells) ranges **+0.07…+0.49, all below the 0.9 kill bar**
+  (default +0.188): Lancer constants are not near-optimal on direct
+  costs — hot-OT root most expensive, spent-OT non-user root exactly 0,
+  OT-U vs nonOT-U 5× apart, OpA/OpB phase flips — while Lancer is
+  zone/phase/OT-blind. **No Lancer change adopted**; candidate ordering
+  goes through the X1 funnel (Phase 4). Caveats in report (spread shadow
+  excluded, rates assumed, sweep-ordering framing).
+
+Validation (train venv, this session): `test_wrapper_capacity.py` 5 passed;
+`test_factorized_agent.py` 11 passed; `test_op3_logging.py` 6 passed
+(includes 1-seed CLI smoke writing a validating `op3-logs-v2` manifest);
+`test_z4_ordering.py` 4 passed; `test_foundation.py` +
+`test_op3_offline.py` + capacity 29 passed; `test_iql.py` + `test_rvs.py`
+12 passed/1 skipped; `scripts/check_source.py` OK (370 tracked files);
+`git diff --check` clean. No training run, no ledger seeds consumed
+(dev seed 7706 / 7629 only, already-spent regression seeds).
+
+Next concrete task: Phase 0 (Esther/Sourav: D1 merge, seed-ledger audit,
+D14, D2) — everything in Phase 2 waits on it. Blue-side, the F2
+loader-threading follow-up and Phase‑2 pilots (G0-min subclass param,
+R11 Gen‑0 spec) are prepared but not seed-audited. PR checklist: Blue-owned
+files only (`blue/`, `docs/`); shared-collection note to Environment filed,
+not merged by Blue; model weights untouched; dirty frontend change and F1
+§7 left for their owner decisions (D1).
+
 ## Blue trace, connector states and interactive analyst (2026-10-27)
 
 - Baseline committed as `5429349` (`Add local CAGE4 dashboard with LLM Red

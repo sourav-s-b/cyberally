@@ -120,6 +120,92 @@ def test_attention_path_shapes_and_grads():
     assert not hasattr(plain, "slot_attn")
 
 
+def _args_bilinear():
+    a = _args()
+    a.bilinear_history = 1
+    return a
+
+
+def _controlled_agent(bilinear):
+    """Deterministic agent: fc1/rnn collapse to h_out = 0.5*h_in, slot_enc
+    maps (f0, f1) -> emb[0:2] = relu(f), heads zeroed unless set by caller."""
+    agent = FactorizedRNNAgent(872, _args_bilinear() if bilinear else _args())
+    with th.no_grad():
+        agent.fc1.weight.zero_(); agent.fc1.bias.zero_()
+        for p in agent.rnn.parameters():
+            p.zero_()
+        agent.slot_enc.weight.zero_(); agent.slot_enc.bias.zero_()
+        agent.slot_enc.weight[0, 0] = 1.0
+        agent.slot_enc.weight[1, 1] = 1.0
+        agent.host_head.weight.zero_(); agent.host_head.bias.zero_()
+        agent.cmd_head.weight.zero_(); agent.cmd_head.bias.zero_()
+        if bilinear:
+            agent.history_proj.weight.zero_(); agent.history_proj.bias.zero_()
+            agent.history_proj.weight[0, 0] = 1.0
+            agent.history_proj.weight[1, 0] = -1.0
+    return agent
+
+
+def _two_slot_input():
+    # 872 = 51*17 slots + 5 ids. Slot0 feat0=2, slot1 feat1=2, rest 0.
+    x = th.zeros(1, 872)
+    x[0, 0] = 2.0
+    x[0, 17 + 1] = 2.0
+    return x
+
+
+def test_bilinear_history_flips_same_command_host_ranking():
+    # F2 (Phase 1): the additive ctx term is slot-constant, so history can
+    # never change same-command host ranking. The bilinear slot x history
+    # term can: h dim0 positive ranks slot0 first, negative ranks slot1.
+    agent = _controlled_agent(bilinear=True)
+    x = _two_slot_input()
+    ha = th.zeros(1, 64); ha[0, 0] = 2.0
+    hb = th.zeros(1, 64); hb[0, 0] = -2.0
+    qa, _ = agent(x, ha)
+    qb, _ = agent(x, hb)
+    for cmd in range(3):  # every command: host ranking flips with history
+        assert qa[0, 2 + 3 * 0 + cmd] > qa[0, 2 + 3 * 1 + cmd]
+        assert qb[0, 2 + 3 * 0 + cmd] < qb[0, 2 + 3 * 1 + cmd]
+    # Padded (all-zero) slots are history-invariant: emb=0 => bilinear=0.
+    pad = 2 + 3 * 50
+    assert qa[0, pad] == qb[0, pad] == 0.0
+
+
+def test_legacy_additive_history_cancels_in_host_ranking():
+    # Regression statement of the F2 defect: with the additive head only,
+    # even a huge history weight shifts every slot's score equally and the
+    # same-command slot gap is history-independent.
+    agent = _controlled_agent(bilinear=False)
+    assert not hasattr(agent, "history_proj")  # default off: ckpt layout kept
+    with th.no_grad():
+        agent.host_head.weight[0, 0] = 1.0    # emb0 weight
+        agent.host_head.weight[0, 1] = 0.5    # emb1 weight
+        agent.host_head.weight[0, 32] = 10.0  # h_out dim0 (ctx block start)
+    x = _two_slot_input()
+    ha = th.zeros(1, 64); ha[0, 0] = 2.0
+    hb = th.zeros(1, 64); hb[0, 0] = -2.0
+    qa, _ = agent(x, ha)
+    qb, _ = agent(x, hb)
+    gap_a = (qa[0, 2] - qa[0, 5]).item()
+    gap_b = (qb[0, 2] - qb[0, 5]).item()
+    assert gap_a == gap_b == 1.0  # 2*1 - 2*0.5, history cancels
+
+
+def test_bilinear_grad_and_roundtrip(tmp_path):
+    agent = FactorizedRNNAgent(872, _args_bilinear())
+    x = th.randn(2, 872)
+    q, _ = agent(x, th.zeros(2, 64))
+    q.sum().backward()
+    assert agent.history_proj.weight.grad is not None
+    path = str(tmp_path / "agent.th")
+    th.save(agent.state_dict(), path)
+    other = FactorizedRNNAgent(872, _args_bilinear())
+    other.load_state_dict(th.load(path, map_location="cpu", weights_only=True))
+    assert th.equal(agent(x, th.zeros(2, 64))[0],
+                    other(x, th.zeros(2, 64))[0])
+
+
 def test_greedy_ckpt_resume_factorized(tmp_path):
     # Minimal ckpt-resume path: random-weights agent.th in ckpt layout,
     # GreedyCheckpointPolicy loads it and emits legal actions for a few
