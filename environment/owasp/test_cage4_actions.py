@@ -74,6 +74,14 @@ def main():
 
     print(getattr(state, "sessions", {}))
 
+    assert "juice-shop" in state.hosts, "juice-shop host missing from state"
+    for agent_name in ("red_agent", "blue_agent"):
+        assert 0 in state.sessions.get(agent_name, {}), f"Session 0 missing for {agent_name}"
+        iface = controller.agent_interfaces[agent_name]
+        assert iface.action_space.server_session.get(0) is True, (
+            f"server_session[0] not registered for {agent_name}"
+        )
+
 
 if __name__ == "__main__":
     main()

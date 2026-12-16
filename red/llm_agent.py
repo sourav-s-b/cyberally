@@ -193,12 +193,14 @@ class LLMRedAgent(BaseAgent):
     def __init__(self, name=None, np_random=None, *, config, client):
         super().__init__(name, np_random)
         self.config, self.client = config, client
+        self.client_type = type(client).__name__
         self.end_episode()
 
     def end_episode(self):
         self.history = deque(maxlen=self.config.history_length)
         self.decisions = 0
         self.last_decision = None
+        self.episode_number = getattr(self, 'episode_number', 0) + 1
 
     def set_initial_values(self, action_space, observation):
         self.end_episode()
@@ -239,7 +241,8 @@ class LLMRedAgent(BaseAgent):
             "selected_action": type(action).__name__, "selected_parameters": {
                 k: visible_json(getattr(action, k)) for k in inspect.signature(type(action)).parameters},
             "fallback_reason": reason, "prompt_sha256": prompt_hash,
-            "latency_seconds": time.monotonic() - started}
+            "latency_seconds": time.monotonic() - started,
+            "client_used": self.client_type}
         return action
 
 

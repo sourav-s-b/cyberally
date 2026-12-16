@@ -172,6 +172,11 @@ def main():
     controller.step(actions_step_1)
     print_controller_state(controller, "STEP 1", actions_step_1)
 
+    from CybORG.Shared.Enums import TernaryEnum
+    red_obs_1 = controller.observation["red_agent"].observations[0].data
+    assert red_obs_1.get("success") == TernaryEnum.TRUE, f"Step 1 Red failed: {red_obs_1}"
+    assert "10.0.0.10" in red_obs_1, "Step 1 Red did not discover 10.0.0.10"
+
     # Step 2: Red performs service discovery; Blue monitors again.
     actions_step_2 = {
         "red_agent": AggressiveServiceDiscovery(
@@ -191,6 +196,11 @@ def main():
 
     controller.step(actions_step_2)
     print_controller_state(controller, "STEP 2", actions_step_2)
+
+    red_obs_2 = controller.observation["red_agent"].observations[0].data
+    assert red_obs_2.get("success") == TernaryEnum.TRUE, f"Step 2 Red failed: {red_obs_2}"
+    red_ports = controller.agent_interfaces["red_agent"].action_space.get_action_space().get("port", {})
+    assert red_ports.get(3000) is True, f"Port 3000 not marked known after service discovery: {red_ports}"
 
     print("\n" + "=" * 60)
     print("ACTION EXECUTION TEST FINISHED")

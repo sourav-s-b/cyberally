@@ -47,3 +47,42 @@ frames/
 /worktrees/
 .DS_Store
 Thumbs.db
+
+# Generated runtime policy and experience JSON files
+policy_versions.json
+experiences.json
+demo_experiences.json
+demo_policy.json
+demo_metrics.json
+persist_test*.json
+policy_state*.json
+rollback_*.json
+
+# Temporary audit/helper scripts and session artifacts
+/fix_integrated.py
+/git_audit.py
+/process1.py
+/process2.py
+/verify_fix2.py
+/query
+/ASSESSMENT_REPORT.md
+/AUDIT_COMPLETE.txt
+/FINAL_GUIDE.md
+/FINAL_SUMMARY.txt
+/PROJECT_PREPARATION_REPORT.md
+
+# Generated test/demo text logs
+/demo_*.txt
+/det.txt
+/det_*.txt
+/episode_*.txt
+/incident_*.txt
+/process1_output.txt
+/rollback_output.txt
+/test1.txt
+/test2.txt
+/test3.txt
+/test4.txt
+/test_incident.txt
+/test_output.txt
+/verify_exp_out.txt

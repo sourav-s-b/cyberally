@@ -1,85 +1,47 @@
-# Cyberally: self-evolving cyber defense research
+# OWASP Juice Shop + CAGE4 Environment (`environment/owasp`)
 
-Shared student project for a CybORG/CAGE4 cyber-range, Red agents, Blue MARL
-defenders, and a measured adversarial retraining loop.
+## 1. Project Architecture
 
-**Status:** research prototype. Blue observation/masking/wrapper code exists and
-20 regression tests pass, but it lives only on `blue/foundation`; no trained Blue
-policy or real-world deployment is claimed. The first milestone is a reliable
-simulation and evaluator.
+This module integrates a simulated OWASP Juice Shop web-application defense scenario with the CAGE4/CybORG framework (`cage-challenge-4/`, kept unmodified).
 
-## Start here
+- **Native CAGE4 Scenario Layer ([`cage4_scenario.py`](cage4_scenario.py)):** Defines a single-host `juice-shop` (`10.0.0.10`, subnet `10.0.0.0/24`) running an Apache2/Juice Shop web process on TCP port `3000`, with registered `red_agent` (`RED_ABSTRACT_SESSION`) and `blue_agent` (`BLUE_DRONE_SESSION`) sessions.
+- **OWASP Simulation Layer ([`env.py`](env.py), [`state.py`](state.py), [`actions.py`](actions.py), [`observations.py`](observations.py), [`rewards.py`](rewards.py)):** Models application-layer OWASP incidents (`SQL_INJECTION`, `BROKEN_AUTHENTICATION`, `IDOR`, `XSS`), privilege escalation, and Blue defensive transitions (`MONITOR`, `DETECT`, `BLOCK`, `RESTORE`).
+- **Adapters (`adapters/`, [`blue_policy_adapter.py`](blue_policy_adapter.py), [`red_observation.py`](red_observation.py)):** Bridges CAGE4 Red actions (`DiscoverRemoteSystems`, `AggressiveServiceDiscovery`, `ExploitRemoteService`, `PrivilegeEscalate`) and CAGE4's evidence-gated `HybridBluePolicy` + `BlueZoneTracker` into `OWASPEnvironment`.
+- **Self-Evolving Mechanism ([`experience_store.py`](experience_store.py), [`policy_adaptation.py`](policy_adaptation.py), [`policy_manager.py`](policy_manager.py), [`reward_evaluator.py`](reward_evaluator.py), [`performance_tracker.py`](performance_tracker.py)):** Records episode outcomes, updates action preferences, manages monotonic policy versions (`v1.0.0`, `v2.0.0`, ...), and supports history-preserving rollback.
+- **Optional HTTP Integration ([`juice_shop_integration.py`](juice_shop_integration.py)):** Connects to a local Docker Juice Shop container at `http://127.0.0.1:3000` for safe HTTP discovery and vulnerability probes.
 
-1. Human or coding assistant: read [AGENTS.md](AGENTS.md).
-2. Read [docs/current-state.md](docs/current-state.md). It is the newest document
-   here and holds the measured behaviour, the branch status and the traps.
-3. Set up your clone and branch: [team workflow](docs/team-workflow.md).
-4. Find your deliverables: [implementation plan](docs/implementation-plan.md).
-5. Read [integration contracts](docs/contracts.md) before changing interfaces.
-6. Copy the appropriate [agent kickoff prompt](docs/agent-prompts.md).
-7. Update your role's file in [team status](docs/status/README.md) with each PR.
+## 2. Red and Blue Agent Responsibilities
 
-To resume Sourav's active Blue task in a new assistant conversation, read
-[the current Blue session update](docs/status/blue-session.md) and paste its
-resume prompt after the standard project instructions.
+- **Red Agent:** Discovers the application (`DISCOVER_APPLICATION`) and API (`DISCOVER_API`), triggers simulated application incidents (`SQL_INJECTION`, `BROKEN_AUTHENTICATION`, `IDOR`, `XSS`), and escalates to `admin_access` (`PRIVILEGE_ESCALATION`). In `test_integrated_episode.py`, `LLMRedAgent` (`OllamaClient`, `llama3.1:8b`) selects CAGE4 actions dynamically.
+- **Blue Agent:** Uses role-scoped observations (never receiving hidden vulnerability flags or Red's internal credential flags) and `HybridBluePolicy` + `BlueZoneTracker`:
+  1. `Analyse` → `BlueAction.DETECT`
+  2. `Remove` → `BlueAction.BLOCK`
+  3. `Analyse` (post-remediation verification) → re-confirms active threat (`already_detected`)
+  4. `Restore` → `BlueAction.RESTORE`
 
-### Branch status
+## 3. Incident Lifecycle & Rewards
 
-`main` and `blue/foundation` are both at `f8a9deb` and hold identical content.
-Branch from `main` normally. Up to `05999fb`, `main` held a broken
-`blue/cc4_epymarl_wrapper.py` that truncated host observations to 16
-hosts, reset the shared simulator once per Blue agent and left `Restore`
-unreachable; `blue/foundation` has since been fast-forwarded into `main`, so
-those warnings are obsolete. Verify your clone with the commands in
-[docs/current-state.md](docs/current-state.md) section 0.
+1. **Clean State:** `incident_active=False`, `compromised=False`, `attack_detected=False`, `attacker_blocked=False`. Premature `DETECT`/`BLOCK`/`RESTORE` actions are rejected with `0.0` reward.
+2. **Simulated Incident:** Requires prior discovery and vulnerability exposure. Sets `incident_active=True`, `incident_type`, `compromised=True`, and relevant access flags. Red receives `+5.0`; Blue incurs `-10.0` per step while `compromised or incident_active` is `True`.
+3. **Detection (`DETECT`):** Transitions `attack_detected=True` (`+3.0` once; repeated `DETECT` returns `"already_detected"` with no duplicate reward).
+4. **Blocking (`BLOCK`):** Requires `attack_detected=True`. Sets `attacker_blocked=True` (`+5.0` once). Subsequent Red actions return `"attacker_blocked"` with `0.0` reward.
+5. **Restoration (`RESTORE`):** Clears `incident_active`, `incident_type`, `compromised`, `user_access`, `authenticated`, and `admin_access` (`+5.0` once), stopping the `-10.0` per-step penalty. `attacker_blocked` remains `True`.
 
-## Repository layout
+## 4. Persistence and Rollback
 
-| Path | Purpose / primary owner |
-|---|---|
-| `cage-challenge-4/CybORG/` | Existing upstream simulator, unmodified; Environment owns team changes |
-| `blue/blue_*.py`, `cc4_epymarl_wrapper.py` | Blue experiments and wrappers; Blue |
-| `blue/tests_blue/` | Blue live regression suite; Blue |
-| `docs/archive/blue-agent-plan.md` | Detailed Blue design, audit and experiments |
-| `docs/archive/handoff.md` | Historical Blue handoff; read correction at its top |
-| `cage-challenge-4/team-guide.md` | **Superseded** original planning doc; read the banner before using |
-| `red/`, `environment/`, `loop_eval/` | New team-owned integration work; scope files only so far |
-| `docs/` | Shared contracts, roadmap, handoffs and references |
-| `assets/Zeroth_main.pptx` | Original review deck; aspirational claims are not measured results |
+- `PolicyManager` generates monotonically increasing versions (`v1.0.0`, `v2.0.0`, ...) tracked via `next_version_num`.
+- `rollback_to_version(target)` sets `current` to the target version while preserving full `versions` history; subsequent saves advance to `v4.0.0+` without reusing or overwriting rolled-back versions.
+- `PolicyAdaptationEngine` loads `current` (falling back to `versions[-1]`) on startup when `policy_store_path` is provided.
 
-Layout rule: `cage-challenge-4/` is the pristine simulator (do not add
-role code there); Blue code lives in `blue/` (run it with cwd=`blue/`);
-only `blue/cc4_epymarl_wrapper.py` bridges to `CybORG` via a
-`__file__`-derived path insert. Keep these locations to avoid breaking
-imports.
-Use one shared remote repository, separate clones/worktrees, and task branches.
-The local initial setup starts Blue on `blue/foundation`; other teammates create
-their task branches from the shared `main` after cloning.
+## 5. Simulated vs. Real HTTP Integration
 
-## Execution environment
+- Controlled by `USE_JUICE_SHOP_INTEGRATION` (`true`/`false`) and `detect_integration_mode()` probing `http://127.0.0.1:3000/`.
+- **Simulated Mode:** Red actions execute directly in `OWASPEnvironment.execute_red_action()`, driving the full Red-to-Blue state machine.
+- **Real HTTP Mode:** `execute_safe_red_action()` sends controlled HTTP probes to `127.0.0.1:3000` and reports `request_sent`, `http_response_received`, `vulnerability_confirmed`, and `defensive_action_verified` (`False`) separately.
 
-Git/documentation work can run on Windows. **Python 3.10 is the agreed
-compatibility target** and is not yet installed; the existing local venv is
-Python 3.12 with no `torch`, and `torch==2.2.0` has no cp312 wheel. The historical
-Linux venv and the current global Python installation are not a reproducible
-setup.
+## 6. Known Limitations
 
-Environment's first task is a tested minimal dependency set and lock/install
-instructions, split into a simulator-only profile and a separate training
-profile that adds torch. Do not install all optional Ray, SB3, GNN and EPyMARL
-stacks into a global interpreter or upgrade pins independently on each branch.
-Training scripts and a unified run command are pending; see milestone M0 in the
-plan.
-
-## Source and licensing
-
-`cage-challenge-4/` contains a local copy of
-[CAGE Challenge 4](https://github.com/cage-challenge/cage-challenge-4).
-Its original [license](cage-challenge-4/LICENSE.txt) and notices are preserved.
-The source snapshot's exact upstream commit has not been established; do not
-claim that it tracks upstream HEAD. No upstream Git history was present locally.
-
-Local third-party paper PDFs and generated extracts are excluded from Git;
-[references](docs/references.md) link to the sources. The team's review deck is
-included. Project-created code licensing remains a team decision before any
-public release; the upstream license continues to apply to upstream code.
+- **Blue defense is simulation-only:** `OWASPBluePolicyAdapter` and `OWASPEnvironment` update Python simulation state only; **no HTTP-level or container-level blocking/restoration is performed on the real Docker Juice Shop container**.
+- **CAGE4 Port 3000:** Native CAGE4 `ExploitRemoteService` has no built-in exploit class for port `3000` and returns `success=False` at the host OS level; incidents are modeled at the OWASP application layer.
+- **Unscripted LLM Ordering:** In `test_integrated_episode.py`, `LLMRedAgent` (`llama3.1:8b`) may choose `ExploitRemoteService` before `DiscoverRemoteSystems`, causing `OWASPEnvironment` to reject the exploit on preconditions.
+- **Synthetic Demo Data:** `demonstrate_evolution.py` uses synthetic RNG episode records to illustrate adaptation mechanics, not measured results from live OWASP episodes.

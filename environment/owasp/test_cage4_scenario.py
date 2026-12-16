@@ -15,23 +15,16 @@ def main():
     for agent_name in ["red_agent", "blue_agent"]:
         print(f"\n--- Agent: {agent_name} ---")
 
-        try:
-            observation = cyborg.get_observation(agent_name)
-            print("Observation retrieved successfully.")
-            print("Observation:", observation)
+        observation = cyborg.get_observation(agent_name)
+        print("Observation retrieved successfully.")
+        print("Observation:", observation)
+        assert "juice-shop" in observation, f"{agent_name} observation missing juice-shop"
 
-        except Exception as exc:
-            print("Observation retrieval failed:")
-            print(type(exc).__name__, exc)
-
-        try:
-            action_space = cyborg.get_action_space(agent_name)
-            print("Action space retrieved successfully.")
-            print("Action space:", action_space)
-
-        except Exception as exc:
-            print("Action-space retrieval failed:")
-            print(type(exc).__name__, exc)
+        action_space = cyborg.get_action_space(agent_name)
+        print("Action space retrieved successfully.")
+        print("Action space:", action_space)
+        assert action_space["session"].get(0) is True, f"{agent_name} session 0 not active in action_space"
+        assert 3000 in action_space["port"], f"{agent_name} port 3000 missing from action_space"
 
 
 if __name__ == "__main__":

@@ -1,0 +1,81 @@
+Cyber Ally (OWASP Juice Shop + CAGE4) - How to Run Project
+============================================================
+
+Repository: C:\cyberally
+Branch: environment/owasp-juice-shop
+
+IMPORTANT NOTE ON SIMULATION VS REAL HTTP
+-----------------------------------------
+- Blue defensive actions (Detect, Block, Restore) currently operate on the
+  Python OWASPEnvironment state only. They do NOT block traffic or restore
+  state inside a running Docker Juice Shop container.
+- Native CAGE4 ExploitRemoteService has no built-in exploit for port 3000;
+  OWASP web incidents are simulated at the application layer in OWASPEnvironment.
+
+1. ENVIRONMENT SETUP (WINDOWS POWERSHELL)
+-----------------------------------------
+Activate or invoke the `cage4` Conda environment (Python 3.10.21):
+
+  Set-Location C:\cyberally
+  $PYTHON = "C:\Users\rohit\anaconda3\envs\cage4\python.exe"
+  $env:PYTHONPATH = "C:\cyberally\cage-challenge-4;C:\cyberally"
+
+Verify Python and CybORG import:
+
+  & $PYTHON --version
+  & $PYTHON -c "import CybORG; print('CybORG OK')"
+
+2. DETERMINISTIC & CAGE4 REGRESSION TESTS (NO OLLAMA OR DOCKER REQUIRED)
+------------------------------------------------------------------------
+Run each deterministic test suite from C:\cyberally:
+
+  & $PYTHON environment\owasp\test_owasp_incident_cycle.py
+  & $PYTHON environment\owasp\test_deterministic_evaluation.py
+  & $PYTHON environment\owasp\test_blue_policy.py
+  & $PYTHON environment\owasp\test_cage4_scenario.py
+  & $PYTHON environment\owasp\test_cage4_actions.py
+  & $PYTHON environment\owasp\test_cage4_action_execution.py
+  & $PYTHON environment\owasp\test_cage4_exploit_attempt.py
+
+All of the above exit with code 0 on pass and nonzero on assertion failure.
+
+3. PERSISTENCE & ROLLBACK TESTS (NO OLLAMA OR DOCKER REQUIRED)
+--------------------------------------------------------------
+  & $PYTHON test_persistence.py
+  & $PYTHON rollback_test.py
+
+Expected:
+- test_persistence.py verifies v1.0.0 -> v2.0.0 version advancement and
+  preference persistence across a fresh PolicyAdaptationEngine restart.
+- rollback_test.py verifies v1.0.0 -> v2.0.0 -> v3.0.0 -> rollback to v1.0.0
+  -> next save produces v4.0.0 with full history preserved.
+
+4. SYNTHETIC EVOLUTION MECHANISM DEMO
+-------------------------------------
+  & $PYTHON demonstrate_evolution.py
+
+Note: demonstrate_evolution.py generates synthetic RNG episode data to
+demonstrate preference updates and version tracking; it does not represent
+measured performance from live OWASP episodes.
+
+5. OPTIONAL: OLLAMA & DOCKER JUICE SHOP FOR INTEGRATED EPISODE
+--------------------------------------------------------------
+5.1 Ollama Setup (required for LLM-driven Red agent):
+  - Ensure Ollama is running locally on http://localhost:11434
+  - Ensure the configured model is pulled:
+      ollama pull llama3.1:8b
+
+5.2 Simulated Integrated Episode (no Docker container used):
+  $env:USE_JUICE_SHOP_INTEGRATION = "false"
+  & $PYTHON environment\owasp\test_integrated_episode.py
+
+5.3 Real HTTP Integrated Episode (local Docker Juice Shop at 127.0.0.1:3000):
+  - Start local Juice Shop container on localhost only:
+      docker run -d --name juice-shop -p 127.0.0.1:3000:3000 bkimminich/juice-shop
+  - Run integrated episode:
+      $env:USE_JUICE_SHOP_INTEGRATION = "true"
+      & $PYTHON environment\owasp\test_integrated_episode.py
+
+  Note: In real HTTP mode, Red sends safe HTTP probes to 127.0.0.1:3000 and
+  reports request_sent, http_response_received, and vulnerability_confirmed
+  separately. Blue remediation still affects Python simulation state only.

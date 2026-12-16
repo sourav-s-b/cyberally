@@ -81,6 +81,10 @@ def main():
 
     print_state(state)
 
+    assert action_index == 2, f"Expected Analyse (2), got {action_index}"
+    assert result == "attack_detected", f"Expected 'attack_detected', got {result}"
+    assert state.attack_detected is True, "attack_detected should be True"
+
     # ---------------------------------------------------------
     # BLUE STEP 2
     # ---------------------------------------------------------
@@ -113,6 +117,10 @@ def main():
     print(result)
 
     print_state(state)
+
+    assert action_index == 3, f"Expected Remove (3), got {action_index}"
+    assert result == "attack_blocked", f"Expected 'attack_blocked', got {result}"
+    assert state.attacker_blocked is True, "attacker_blocked should be True"
 
     # ---------------------------------------------------------
     # EVENTS
