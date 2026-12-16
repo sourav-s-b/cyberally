@@ -651,3 +651,26 @@ uncommitted repo changes were present before this work and must be preserved.
   skipped**; `scripts/check_source.py` OK; `git diff --check` clean.
 - **Real cycle:** run one real closed-loop cycle on branch `blue/xai-factual-slice`; push branch
   only, **not** main.
+
+### Change 007 — real closed-loop cycle launched on audited fresh seeds (2026-12-16)
+- **Freeze:** `docs/proposals/manifests/closed-loop-real-20261216.json` (status FROZEN-PRE-RUN) —
+  fixed SetActor+attention challenger, strict Lancer coverage guard active, generation 1, Red
+  Discovery+Finite alternating, seeds train 7606–7613 / new 7614–7618 / old 7619–7623 /
+  retention 7624–7628; audited **FREE** immediately before freeze (`.venv-train`
+  `blue.training.seed_audit --check 7606 7628`; 384 used seeds discovered); protected blocks
+  7809–8200, 8301–8400, 8501+, 7801–7808 and confirm-only 8481–8500 untouched. Source commit
+  `687019d`; runtime Python 3.12.16, torch 2.2.0+cpu, numpy 1.26.4, sklearn 1.7.2; scorer SHA-256
+  `ec4026a3…402fcd`.
+- **Superseded attempt:** the 2026-12-10 `real-fixed-gen1` run (seeds 8469–8494, which touch the
+  confirm-only 8481–8500 block) is incomplete — manifest still `status: running`, only RNG 0
+  trained, no `eval.json` / `cycle_report.json`. It is **not** a result and is not used.
+- **Launched:** `loop_eval.closed_loop run --cycle-id real-fixed-gen1-20261216` detached
+  (`Start-Process`, PID 22928), 6 iters × 4 eps × 400 steps, threads 2, training RNGs 0/1; output
+  `blue/results/closed_loop/real-fixed-gen1-20261216/`; logs
+  `blue/results/closed_loop/_logs/`. Predeclared gate: new-suite paired lower bound > 0 and
+  old/retention regression ≤ 10 (10 000-rep paired bootstrap, seed 20261025). Training return
+  alone never promotes.
+- **Status:** **in progress**; no verdict yet. Promotion means the predeclared gate passed, not
+  population-level superiority; rejection is recorded as an honest negative.
+- **Next:** wait for both candidates → read `cycle_manifest.json` + `cycle_report.json` → record
+  promote/reject verdict here; then clean held-out confirmation / lock Lancer+guard if no win.
