@@ -17,6 +17,7 @@ def _dashboard():
     )
     dashboard = Dashboard.__new__(Dashboard)
     dashboard.lock = threading.RLock()
+    dashboard.soc = None
     dashboard.env = SimpleNamespace(
         env=SimpleNamespace(),
         trackers={name: tracker for name in names},

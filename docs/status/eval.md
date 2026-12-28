@@ -1,4 +1,33 @@
-# Evaluation and loop handoff
+﻿# Evaluation and loop handoff
+
+- Branch: eval/soc-siem-auditor, based on phase-one-final-review at
+  72105067dda875438301a34d58a608b8188961b5.
+- Reused evaluation files from ml-anomaly-scoring at
+  89577956cfbae6b766360b726c8d32801f9f8e58. Main inspected at
+  926e7c3cc95384f38065377306efcb8b826ad6e8.
+- Deliverable: evaluator and export compatibility, Blue-visible SOC collection,
+  correlated SQLite incidents, dashboard SOC panel and evidence-grounded auditor.
+- [Run and verify the demo](../soc-siem.md).
+- [Review the SOC event and metric contract](../coordination/eval-soc-events.md).
+- Live verification: round-robin seed 7629, configured horizon 100, ran 99
+  native ticks. SQLite inserted 1,053 events and zero on replay. Search returned
+  19 Blue-observable detections and 10 incidents. These numbers describe one
+  development run.
+- Outstanding review: Blue action completion semantics and Evaluation metric
+  denominators. Verify the installed local Ollama model at the review workstation.
+  The CAGE4 wrapper lacks independent containment and clearance evidence.
+- PR checklist: confirm additive event compatibility, verify exact dependency
+  revisions, reproduce local ingestion and read-only reports, and review the
+  separation between evidence and evaluation truth before integration into main.
+- Next: use the runbook to verify the review machine's local auditor model and
+  review a real episode's unresolved incident report with the team.
+
+---
+
+## Historical evaluation handoff - 2026-09-30
+
+The following notes are retained for historical reference and may not reflect the current implementation.
+
 
 > Shared blockers and two measured facts recorded by Blue on 2026-09-30; owner to
 > confirm or correct. See [`../current-state.md`](../current-state.md).

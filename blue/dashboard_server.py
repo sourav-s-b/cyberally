@@ -19,7 +19,7 @@ import os
 from pathlib import Path
 import threading
 import time
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 from zipfile import BadZipFile
 
 try:
@@ -41,6 +41,11 @@ except ModuleNotFoundError as exc:
         "(Windows: .venv-train\\Scripts\\python.exe -m blue.dashboard_server)."
     ) from exc
 
+
+from loop_eval.siem_export_ndjson import bulk_lines
+from loop_eval.soc import Collector, FILTERS, Store
+from loop_eval.soc_auditor import ollama_rank, report
+from loop_eval.soc_metrics import Evaluation
 
 ROOT = Path(__file__).resolve().parents[1]
 FRONTEND_ROOT = ROOT / "frontend"
@@ -128,6 +133,9 @@ class Dashboard:
         self._red_marks = {}
         self.blue_trace = deque(maxlen=MAX_BLUE_TRACE)
         self.error = None
+        self.soc = None
+        self.soc_evaluation = None
+        self.soc_store = None
         self._worker = threading.Thread(target=self._run, daemon=True)
         self._worker.start()
 
@@ -229,6 +237,12 @@ class Dashboard:
                 raise
             policy.reset()
             self.policy = policy
+            self.soc = Collector()
+            self.soc_evaluation = Evaluation()
+            self.soc_hosts = set().union(*self.env.hostnames.values())
+            self.soc_evaluation.observe(0, self.soc_hosts, self.env._compromised_set(), [])
+            self._soc_store().ingest(self.soc.observations(
+                self.env, wrapper.BLUE_AGENTS, datetime.now(timezone.utc).isoformat()))
             self.policy_name = policy_label
             self.policy_meta = model
             self.red_name = red_name
@@ -323,7 +337,12 @@ class Dashboard:
                             "submitted_legal": submitted_legal,
                             "mask_size": int(sum(1 for value in mask if value)),
                         }
+                    self.soc.before_step(self.env, chosen, decoded)
                     _, rewards, terminated, truncated, _ = self.env.step(chosen)
+                    soc_events = self.soc.after_step(self.env, wrapper.BLUE_AGENTS)
+                    self._soc_store().ingest(soc_events)
+                    self.soc_evaluation.observe(self.env._tick, self.soc_hosts,
+                                                self.env._compromised_set(), soc_events)
                     if hasattr(self.policy, "observe_step"):
                         self.policy.observe_step(chosen, rewards)
                     self.tick += 1
@@ -527,6 +546,7 @@ class Dashboard:
             "blue_policy": self.policy_name,
             "blue_policy_model": self.policy_meta,
             "seed": self.seed,
+            "soc_episode_id": self.soc.episode_id if self.soc else None,
             "tick": self.tick,
             "horizon": self.steps,
             "elapsed_seconds": elapsed,
@@ -545,6 +565,27 @@ class Dashboard:
         }
         state["xai_episode"] = build_episode_summary(state)
         return state
+
+    def _soc_store(self):
+        with self.lock:
+            if self.soc_store is None:
+                path = Path(os.environ.get("CYBERALLY_SIEM_DB", ROOT / "results" / "soc.sqlite3"))
+                path.parent.mkdir(parents=True, exist_ok=True)
+                self.soc_store = Store(path)
+            return self.soc_store
+
+    def soc_state(self, filters):
+        store = self._soc_store()
+        with self.lock:
+            episode_id = self.soc.episode_id if self.soc else None
+            metrics = None
+            if episode_id and filters.get("episode_id", episode_id) == episode_id:
+                incidents = store.search(incidents=True, episode_id=episode_id,
+                                         limit=2**63 - 1)
+                metrics = self.soc_evaluation.summary(incidents)
+        return {"events": store.search(**filters),
+                "incidents": store.search(incidents=True, **filters),
+                "evaluation_only": metrics}
 
     def state(self) -> dict:
         with self.lock:
@@ -663,7 +704,24 @@ class Handler(BaseHTTPRequestHandler):
         return value
 
     def do_GET(self):
-        path = urlparse(self.path).path
+        url = urlparse(self.path)
+        path = url.path
+        if path == "/api/soc":
+            query = parse_qs(url.query)
+            return self._json(200, dashboard.soc_state(
+                {key: query[key][0] for key in FILTERS & query.keys()}))
+        if path == "/api/soc/export":
+            query = parse_qs(url.query)
+            filters = {key: query[key][0] for key in FILTERS & query.keys()}
+            events = dashboard._soc_store().search(limit=2**63 - 1, **filters)
+            body = "".join(bulk_lines(events, "cyberally-soc")).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/x-ndjson")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if path == "/api/state":
             return self._json(200, dashboard.state())
         if path == "/api/blue-view":
@@ -719,6 +777,18 @@ class Handler(BaseHTTPRequestHandler):
         try:
             payload = self._payload()
             path = urlparse(self.path).path
+            if path == "/api/soc/report":
+                incident_id = payload.get("incident_id")
+                if not isinstance(incident_id, str):
+                    raise ValueError("incident_id is required")
+                store = dashboard._soc_store()
+                incident = store.incident(incident_id)
+                if incident is None:
+                    return self._json(404, {"error": "incident not found"})
+                evidence = store.evidence(incident)
+                model = os.environ.get("CYBERALLY_SOC_OLLAMA_MODEL")
+                rank = (lambda facts: ollama_rank(model, facts)) if model else None
+                return self._json(200, report(incident, evidence, rank=rank))
             if path == "/api/start":
                 return self._json(200, dashboard.start(payload))
             if path == "/api/control":

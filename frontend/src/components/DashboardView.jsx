@@ -1,3 +1,4 @@
+import SocPanel from './SocPanel.jsx';
 import { useEffect, useState } from 'react';
 
 import {
@@ -15,6 +16,7 @@ import {
   Download,
 
   FileJson,
+  FlaskConical,
 
 
   MonitorPlay,
@@ -1176,7 +1178,8 @@ export default function DashboardView({
           {isLive ? <LiveTab episode={episode} onNavigate={onNavigate} /> : null}
 
           {isLogs ? (
-
+            <>
+            <SocPanel episodeId={episode?.soc_episode_id} />
             <LogsTable
 
               events={episode?.events || []}
@@ -1188,6 +1191,7 @@ export default function DashboardView({
               onExportSiem={onExportSiem}
 
             />
+            </>
 
           ) : null}
 
