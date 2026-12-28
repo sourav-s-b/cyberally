@@ -79,15 +79,28 @@ def source_files():
     return {p: sha256(p) for p in paths}
 
 
-def env_factory(red):
-    if red not in ("discovery", "finite"):
-        raise ValueError("unknown scripted Red")
+def env_factory(red, *, red_agent_class=None, llm_model=None, ollama_endpoint="http://127.0.0.1:11434", llm_seed=42):
+    if red not in ("discovery", "finite", "llm"):
+        raise ValueError("unknown Red mode (expected discovery|finite|llm)")
 
     def build(seed, steps):
         from blue.core.wrapper import CC4MARLEnv
-        return CC4MARLEnv(seed=seed, steps=steps,
-                          temporal_features=("ages", "belief"),
-                          include_root_session=True, red_agent=red)
+        kwargs = dict(seed=seed, steps=steps,
+                      temporal_features=("ages", "belief"),
+                      include_root_session=True,
+                      red_agent=("discovery" if red == "llm" else red))
+        cls = red_agent_class
+        if red == "llm" and cls is None:
+            from red.llm_agent import LLMConfig, OllamaClient
+            from loop_eval.llm_rollout_collector import make_llm_red_agent_class
+            cfg = LLMConfig(model=llm_model or "qwen2.5:3b", endpoint=ollama_endpoint,
+                            seed=int(llm_seed), max_requests=max(200, steps * 2))
+            client = OllamaClient(cfg)
+            client.check_model()
+            cls = make_llm_red_agent_class(cfg, client)
+        if cls is not None:
+            kwargs["red_agent_class"] = cls
+        return CC4MARLEnv(**kwargs)
     return build
 
 
@@ -141,7 +154,15 @@ def parser():
     p.add_argument("--value-scale", type=float, default=20.0)
     p.add_argument("--ml-inputs", choices=("zero", "risk", "both"),
                    default="risk")
+    p.add_argument("--red-modes", nargs="+", default=["discovery", "finite"],
+                   choices=("discovery", "finite", "llm"),
+                   help="Red regimes used during training/eval. 'llm' uses a local LLM red agent.")
+    p.add_argument("--llm-model", default=None,
+                   help="Local Ollama model for --red-modes llm (e.g. qwen2.5:3b).")
+    p.add_argument("--ollama-endpoint", default="http://127.0.0.1:11434")
     p.add_argument("--resume", action="store_true")
+    p.add_argument("--init-model-dir", default=None,
+                   help="Optional prior model dir to initialize actor/critic from (fine-tune/evolution).")
     return p
 
 
@@ -168,8 +189,12 @@ def train(args):
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     cfg = {k: v for k, v in vars(args).items()
-           if k not in ("mode", "out", "model_dir", "resume")}
-    cfg["red_schedule"] = "alternating_discovery_finite_each_iteration"
+           if k not in ("mode", "out", "model_dir", "resume", "init_model_dir")}
+    red_modes = tuple(getattr(args, "red_modes", None) or ["discovery", "finite"])
+    cfg["red_schedule"] = "alternating_" + "_".join(red_modes) + "_each_iteration"
+    cfg["red_modes"] = list(red_modes)
+    if getattr(args, "init_model_dir", None):
+        cfg["init_model_dir"] = args.init_model_dir
     cfg["actor_parameters"] = sum(p.numel() for p in actor.parameters())
     manifest = {
         "experiment": (args.experiment_tag or
@@ -190,6 +215,18 @@ def train(args):
         "history": [],
     }
     history = []
+    init_model_dir = getattr(args, "init_model_dir", None)
+    if init_model_dir and not (out / "checkpoint.pt").exists():
+        init = Path(init_model_dir)
+        actor_path = init / "actor.th"
+        if not actor_path.exists():
+            raise FileNotFoundError(f"init-model-dir missing actor.th: {actor_path}")
+        actor.load_state_dict(torch.load(actor_path, map_location=device, weights_only=True))
+        critic_path = init / "critic.th"
+        if critic_path.exists():
+            critic.load_state_dict(torch.load(critic_path, map_location=device, weights_only=True))
+        print(f"[init] loaded actor/critic from {init}", flush=True)
+        manifest["init_model_dir"] = str(init)
     mp = out / "manifest.json"
     if mp.exists():
         if not args.resume:
@@ -223,13 +260,15 @@ def train(args):
         episodes = []
         for e in range(args.eps_per_iter):
             global_ep = it * args.eps_per_iter + e
-            red = "discovery" if global_ep % 2 == 0 else "finite"
+            red = red_modes[global_ep % len(red_modes)]
             seed = args.train_seeds[global_ep % len(args.train_seeds)]
             rec.policy_seed = args.seed * 100003 + it * 1009 + e + 1
             singleton_before = rec.singleton_choices
             r = mg.run_team_episode(
                 policy, seed, args.steps, hook=rec, recorder=rec,
-                env_factory=env_factory(red))
+                env_factory=env_factory(red, llm_model=getattr(args, "llm_model", None),
+                                        ollama_endpoint=getattr(args, "ollama_endpoint", "http://127.0.0.1:11434"),
+                                        llm_seed=args.seed))
             episodes.append({**r, "red_agent": red, "seed": seed,
                              "singleton_forced":
                              rec.singleton_choices - singleton_before,
@@ -302,7 +341,11 @@ def evaluate(args):
               "results": {}, "xai": {}, "xai_siem": {}}
     if args.arch in ("hybrid", "fixed"):
         report["router_gate"] = {}
-    for red in ("discovery", "finite"):
+    red_modes = tuple(getattr(args, "red_modes", None) or m.get("config", {}).get("red_modes") or ["discovery", "finite"])
+    ef = lambda red: env_factory(red, llm_model=getattr(args, "llm_model", None),
+                                 ollama_endpoint=getattr(args, "ollama_endpoint", "http://127.0.0.1:11434"),
+                                 llm_seed=int(cfg.get("seed", 0)))
+    for red in red_modes:
         report["results"][red] = {"strict_lancer": {}, "untrained": {},
                                   "learned": {}}
         report["xai"][red] = {}
@@ -313,7 +356,7 @@ def evaluate(args):
             strict = OrderedPolicy(scorer=LancerValues(fruitless_decay=.5),
                                    guard=True)
             base = mg.run_team_episode(strict, seed, cfg["steps"],
-                                       env_factory=env_factory(red))
+                                       env_factory=ef(red))
             report["results"][red]["strict_lancer"][str(seed)] = base
             policy_seed = seed * 997 + int(cfg["seed"])
             zero = actor_for(args.arch, cfg["hidden"]).to(device)
@@ -325,7 +368,7 @@ def evaluate(args):
                                               record_requests=True)
             zero_result = mg.run_team_episode(
                 zero_policy, seed, cfg["steps"], hook=zero_audit,
-                recorder=zero_audit, env_factory=env_factory(red))
+                recorder=zero_audit, env_factory=ef(red))
             report["results"][red]["untrained"][str(seed)] = zero_result
             hook = RedesignHook(
                 learned, MLScorer(args.scorer), cfg["bonus"], cfg["ml_inputs"],
@@ -339,7 +382,7 @@ def evaluate(args):
                 policy=f"learned:{args.arch}", red_agent=red)
             result = mg.run_team_episode(
                 trained, seed, cfg["steps"], hook=audit, recorder=audit,
-                env_factory=env_factory(red), step_hooks=capture)
+                env_factory=ef(red), step_hooks=capture)
             report["results"][red]["learned"][str(seed)] = result
             episode_xai = capture.summary(terminated=True)
             report["xai"][red][str(seed)] = episode_xai

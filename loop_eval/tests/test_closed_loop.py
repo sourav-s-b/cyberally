@@ -160,3 +160,167 @@ def test_run_cycle_rejects_when_no_candidate_passes(monkeypatch, tmp_path):
                             eps_per_iter=2, manifest_dir=tmp_path)
     assert manifest["status"] == "rejected"
     assert manifest["promoted"] is None
+
+
+def test_build_generation_records_attacker_spec(monkeypatch):
+    monkeypatch.setattr(cl, "source_commit", lambda: "deadbeef")
+    gen = cl.build_generation(
+        "pool", 1, ("discovery", "finite"), _plan(),
+        attacker_kind="llm", attacker_pool_path="pool.json",
+        llm_models=["qwen2.5:3b"])
+    assert gen["attacker_kind"] == "llm"
+    assert gen["attacker_spec"]["kind"] == "llm"
+    assert gen["attacker_spec"]["pool_path"] == "pool.json"
+    assert gen["attacker_spec"]["llm_models"] == ["qwen2.5:3b"]
+
+
+def test_build_generation_rejects_bad_attacker_kind(monkeypatch):
+    monkeypatch.setattr(cl, "source_commit", lambda: "deadbeef")
+    with pytest.raises(ValueError, match="attacker_kind"):
+        cl.build_generation("pool", 1, ("discovery", "finite"), _plan(), attacker_kind="bogus")
+
+
+def test_generate_candidates_carries_init_model_dir(monkeypatch):
+    monkeypatch.setattr(cl, "source_commit", lambda: "deadbeef")
+    gen = cl.build_generation("pool", 2, ("discovery", "finite"), _plan(), parent_generation=1)
+    cands = cl.generate_candidates(gen, "fixed", (0,), "out", init_model_dir="prev/model")
+    assert cands[0]["init_model_dir"] == "prev/model"
+
+
+def test_offset_plan_is_disjoint_and_deterministic():
+    p1 = cl._offset_plan(_plan(), 1)
+    p2 = cl._offset_plan(_plan(), 2)
+    assert p1 == _plan()
+    assert p2.train == (8475, 8476)
+    # no overlap across generations for this base
+    flat1 = {s for suite in p1.suites().values() for s in suite}
+    flat2 = {s for suite in p2.suites().values() for s in suite}
+    assert flat1.isdisjoint(flat2)
+
+
+def test_run_evolution_three_generations_carries_promoted(monkeypatch, tmp_path):
+    monkeypatch.setattr(cl, "source_commit", lambda: "deadbeef")
+    seen = []
+
+    def fake_run_cycle(*, cycle_id, generation, init_model_dir=None, **kw):
+        seen.append({"cycle_id": cycle_id, "gen": generation["generation"], "init": init_model_dir})
+        promoted = {"candidate_id": f"{cycle_id}-cand", "new_suite_mean": 1.0}
+        # create fake candidate dir so carry-forward path is real-ish
+        cand_dir = tmp_path / cycle_id / f"{cycle_id}-cand"
+        cand_dir.mkdir(parents=True, exist_ok=True)
+        (cand_dir / "actor.th").write_bytes(b"x")
+        return {"status": "promoted", "promoted": promoted, "generation": generation}
+
+    monkeypatch.setattr(cl, "run_cycle", fake_run_cycle)
+    evo = cl.run_evolution(
+        cycle_prefix="demo", pool_id="pool", generations=3, base_plan=_plan(),
+        arch="fixed", training_rngs=(0,), thresholds=cl.GateThresholds(),
+        scorer="s.pkl", steps=10, threads=1, iters=1, eps_per_iter=2,
+        manifest_dir=tmp_path, dry_run=True)
+
+    assert evo["status"] == "complete"
+    assert len(evo["rounds"]) == 3
+    assert [r["generation"] for r in evo["rounds"]] == [1, 2, 3]
+    # gen1 had no init, gen2 got gen1 promoted, gen3 got gen2 promoted
+    assert seen[0]["init"] is None
+    assert seen[1]["init"].endswith("demo-g1/demo-g1-cand")
+    assert seen[2]["init"].endswith("demo-g2/demo-g2-cand")
+    assert evo["final_promoted"].endswith("demo-g3/demo-g3-cand")
+    saved = json.loads((tmp_path / "demo_evolution.json").read_text())
+    assert saved["status"] == "complete"
+    assert len(saved["rounds"]) == 3
+
+
+def test_run_evolution_stops_on_reject_when_requested(monkeypatch, tmp_path):
+    monkeypatch.setattr(cl, "source_commit", lambda: "deadbeef")
+    calls = []
+
+    def fake_run_cycle(*, cycle_id, generation, init_model_dir=None, **kw):
+        calls.append(generation["generation"])
+        return {"status": "rejected", "promoted": None, "generation": generation}
+
+    monkeypatch.setattr(cl, "run_cycle", fake_run_cycle)
+    evo = cl.run_evolution(
+        cycle_prefix="demo", pool_id="pool", generations=3, base_plan=_plan(),
+        arch="fixed", training_rngs=(0,), thresholds=cl.GateThresholds(),
+        scorer="s.pkl", steps=10, threads=1, iters=1, eps_per_iter=2,
+        manifest_dir=tmp_path, stop_on_reject=True, dry_run=True)
+    assert evo["status"] == "stopped_on_reject"
+    assert calls == [1]
+    assert len(evo["rounds"]) == 1
+
+
+def test_run_evolution_carries_forward_last_promoted_on_reject(monkeypatch, tmp_path):
+    monkeypatch.setattr(cl, "source_commit", lambda: "deadbeef")
+    seen = []
+
+    def fake_run_cycle(*, cycle_id, generation, init_model_dir=None, **kw):
+        seen.append(init_model_dir)
+        gen = generation["generation"]
+        if gen == 1:
+            cand_dir = tmp_path / cycle_id / f"{cycle_id}-cand"
+            cand_dir.mkdir(parents=True, exist_ok=True)
+            return {"status": "promoted", "promoted": {"candidate_id": f"{cycle_id}-cand", "new_suite_mean": 1.0}}
+        return {"status": "rejected", "promoted": None}
+
+    monkeypatch.setattr(cl, "run_cycle", fake_run_cycle)
+    evo = cl.run_evolution(
+        cycle_prefix="demo", pool_id="pool", generations=3, base_plan=_plan(),
+        arch="fixed", training_rngs=(0,), thresholds=cl.GateThresholds(),
+        scorer="s.pkl", steps=10, threads=1, iters=1, eps_per_iter=2,
+        manifest_dir=tmp_path, dry_run=True)
+    assert evo["status"] == "complete"
+    assert seen[0] is None
+    assert seen[1].endswith("demo-g1/demo-g1-cand")  # promoted g1 carried
+    assert seen[2].endswith("demo-g1/demo-g1-cand")  # g2 rejected, still carry g1
+
+
+def test_run_cycle_dry_run_writes_manifest_without_commands(monkeypatch, tmp_path):
+    monkeypatch.setattr(cl, "source_commit", lambda: "deadbeef")
+    gen = cl.build_generation("pool", 1, ("discovery", "finite"), _plan())
+    # no monkeypatch of evaluate_candidate: dry_run should avoid subprocess and still write
+    # but evaluate_candidate will try to read eval.json; dry_run path creates placeholder.
+    manifest = cl.run_cycle(
+        "cyc", gen, "fixed", (0,), cl.GateThresholds(),
+        scorer="s.pkl", steps=10, threads=1, iters=1, eps_per_iter=2,
+        manifest_dir=tmp_path, dry_run=True)
+    assert manifest["dry_run"] is True
+    assert manifest["status"] in ("promoted", "rejected")
+    assert (tmp_path / "cyc" / "cycle_manifest.json").exists()
+    assert (tmp_path / "cyc" / "cycle_report.json").exists()
+
+
+def test_arch_cmd_includes_init_model_dir(monkeypatch):
+    monkeypatch.setattr(cl, "source_commit", lambda: "deadbeef")
+    gen = cl.build_generation("pool", 2, ("discovery", "finite"), _plan(), parent_generation=1)
+    cand = cl.generate_candidates(gen, "fixed", (0,), "out", init_model_dir="prev/model")[0]
+    cmd = cl._arch_cmd("train", cand, gen, scorer="s.pkl", steps=10, threads=1,
+                       iters=1, eps_per_iter=2, experiment_tag="t")
+    assert "--init-model-dir" in cmd
+    assert cmd[cmd.index("--init-model-dir") + 1] == "prev/model"
+    eval_cmd = cl._arch_cmd("eval", cand, gen, scorer="s.pkl", steps=10, threads=1,
+                            iters=1, eps_per_iter=2, experiment_tag="t")
+    assert "--init-model-dir" not in eval_cmd
+
+
+def test_main_evolve_dry_run_cli(tmp_path, monkeypatch):
+    monkeypatch.setattr(cl, "source_commit", lambda: "deadbeef")
+    rc = cl.main([
+        "evolve", "--cycle-prefix", "demo", "--generations", "2",
+        "--manifest-dir", str(tmp_path), "--dry-run",
+        "--train-seeds", "8465", "8466",
+        "--new-eval-seeds", "8417", "8418",
+        "--old-eval-seeds", "8419", "8420",
+        "--retention-seeds", "8421", "8422",
+        "--steps", "10", "--iters", "1", "--eps-per-iter", "2",
+        "--attacker-kind", "llm", "--llm-models", "qwen2.5:3b",
+    ])
+    assert rc == 0
+    evo = json.loads((tmp_path / "demo_evolution.json").read_text())
+    assert evo["status"] == "complete"
+    assert len(evo["rounds"]) == 2
+    assert evo["attacker_kind"] == "llm"
+    assert evo["rounds"][0]["manifest_path"].endswith("demo-g1/cycle_manifest.json")
+    g1 = json.loads((tmp_path / "demo-g1" / "cycle_manifest.json").read_text())
+    assert g1["generation"]["attacker_kind"] == "llm"
+    assert g1["generation"]["attacker_spec"]["llm_models"] == ["qwen2.5:3b"]
