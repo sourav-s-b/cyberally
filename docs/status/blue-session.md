@@ -1,5 +1,68 @@
 # Blue session update
 
+## Merge resolution vs blue/xai-factual-slice (2026-12-28, integration)
+
+Canonical choices where the two Phase-1 implementations diverged:
+**F2** keeps the opt-in `bilinear_history` additive term (default off,
+legacy checkpoints load unchanged; threaded through loaders/training) —
+the xai branch's unconditional `host * cmd` product composition below is
+superseded and its product-specific tests were dropped. **F3** keeps the
+public `check_subnet_capacity` plus the `scenario_generator_class`
+G0-min hook. **F7-lite logger** keeps the blue/research implementation
+(RNG reseed on reset, float64 `propensity`, CLI manifest test) grafted
+with the xai branch's masked-greedy checks, npz `schema` key and byte
+accounting. Dashboard keeps the xai `_build_policy` refactor with
+bilinear threading re-added, and the canonical LLM planner caps
+36 requests / 2 plans / 20-turn interval. Root-level task-list copies
+from the xai branch were dropped in favour of `docs/plans/`.
+
+
+## Continuation: Phase‑1 committed; F2 threading + G0 param + R11 skeleton (2026-12-16)
+
+Branch `blue/research`. Phase‑1 slice committed as `3907a11` (intended
+files only; pre-existing dirty F1 §7, `LogsTable.jsx` and untracked wave
+docs remain outside it). Phase 0 still open (Esther: seed-ledger
+reconciliation blocks every Phase‑2 spend; D1/D2/D14 pending). This
+session, still no seeds and no training:
+
+- **F2 loader threading**: `bilinear_history` (default 0) threaded exactly
+  like `attn_layers` through MAPPO `build_config`, BC/RvS CLIs + manifests,
+  IQL actor args, `GreedyCheckpointPolicy`, `RvSCheckpointPolicy`,
+  registry `_build_ckpt` (parallel pool), `eval_parallel --bilinear-history`,
+  FQE `load_policy`/`score_candidate`, and the dashboard (model catalog
+  detects `history_proj.*` keys in checkpoints; server passes
+  `model.get("bilinear_history", 0)`). A bilinear checkpoint now loads
+  through the eval path with the flag and fails loudly without it
+  (test). Harnessed `harness_rl`/`harness_checkpoints` paths do not
+  construct `FactorizedRNNAgent` (verified by grep) and needed nothing.
+- **G0-min param**: `CC4MARLEnv(..., scenario_generator_class=None)`
+  (and `CC4BlueWrapper` passthrough) accepts an `EnterpriseScenarioGenerator`
+  subclass, validated by type; default is upstream, bit-exact θ₀, recorded
+  as `scenario_generator` in `get_env_info()`. Fixed-count subclasses
+  realize {3,1} and {10,6} cells exactly; an 11-user cell raises through
+  the F3 assertion at reset. This is the Blue-side hook G0-min (320 eps,
+  Esther-seeded) needs; the G0 run itself is Phase 2 and has **not** run.
+- **R11 skeleton** (`docs/proposals/manifests/r11-cma-pilot-skeleton-
+  20261216.json`, SKELETON not frozen): Gen‑0 kill-switch calibration
+  (12 genomes × {200,400} × {Disc,Finite} × 8 dev seeds, 0 new ledger
+  seeds; ρ<0.5 abandon ladder, ρ∈[0.5,0.7] drop 200-rung) and the CMA
+  pilot (7-dim genome = existing LancerValues/OrderedPolicy constructor
+  args, reference = deployed guard; pop12×5gen vs equal-compute random;
+  rotating fresh blocks, elite re-eval, sealed single-use confirm;
+  nomination bar ≥+40 fresh-block points; 88 seeds REQUESTED not granted).
+
+Validation (train venv): factorized+rvs+iql+bc_warmstart+ppo_warmup
+**32 passed/1 skipped** (incl. new bilinear-loader threading test);
+scenario-param+capacity+foundation **30 passed**; `py_compile` on all
+edited files; `scripts/check_source.py` OK; skeleton JSON parses.
+Pre-existing dirty files untouched again.
+
+Next: Phase 0 (Esther/Sourav) unblocks Phase‑2 runs (G0-min 320 eps,
+R11 Gen‑0, OP3 v2 logging 120 eps). Blue-side prep for all three is now
+in place (logger v2, scenario param, R11 skeleton). Standing follow-ups:
+F4 candidate ordering waits for the X1 funnel (Phase 4); F5 protocol
+(Esther) gates confirm statistics wording.
+
 ## Phase 1 fix-now (Blue lane): F2/F3/F4/F7-lite done, no seeds (2026-12-16)
 
 Branch `blue/research`, created from `phase-one-final-review` @ `7210506`.
@@ -67,6 +130,32 @@ R11 Gen‑0 spec) are prepared but not seed-audited. PR checklist: Blue-owned
 files only (`blue/`, `docs/`); shared-collection note to Environment filed,
 not merged by Blue; model weights untouched; dirty frontend change and F1
 §7 left for their owner decisions (D1).
+## Feasibility fixes: bilinear scorer and capacity assertions (2026-12-17)
+
+- Branch `blue/xai-factual-slice` (uncommitted working tree), from the updated
+  2026-12-16 task list, Phase 1.
+- F2: `blue/policies/factorized.py` now composes host slot with host belief
+  command (`host * cmd`) instead of summing, so the belief history term changes
+  host ranking rather than cancelling; padded slots remain zero and invariant.
+  Added bilinear composition, ranking-flip and padded-slot tests.
+- F3: `blue/core/wrapper.py` checks realized per-subnet host counts against
+  `MAX_USER_HOSTS=10` / `MAX_SERVER_HOSTS=6` before truncation and raises a
+  `ValueError` naming the bound; default θ₀ shapes unchanged.
+- Tests: `blue/tests_blue/test_factorized_agent.py` 10 passed;
+  `blue/tests_blue/test_foundation.py` 23 passed. No seeds spent.
+- Blue-owned review item: dashboard planner-config defaults changed earlier to
+  canonical 36 requests / 2 plans / 20-turn interval; see
+  `docs/current-state.md` §7 and `blue/tests_blue/test_dashboard_llm_trace.py`.
+- Blocked: F4 needs the missing wave-doc event-cost rates / four-cell strata.
+- F7-lite: `blue/training/log_transitions.py` now emits schema `op3-logs-v2`
+  with per-tick `pending` (int8 from `env._awaiting`) and `propensities`
+  (float32 selected-action probability), plus an `eps_guard` arm
+  (`EpsilonGuardPolicy`, default eps=0.1, masked uniform exploration) and
+  `--red-agent` / `--epsilon-guard` CLI flags. Random arms now receive their
+  own policy seeds (previous logger reused the sim seed). Frozen
+  `op3_offline.py` unchanged. Tests: `test_op3_logging.py` 5 passed; 1-seed x
+  7-arm smoke manifest validated on dev seed 7706 steps=4 (temp output, no
+  ledger spend).
 
 ## Blue trace, connector states and interactive analyst (2026-10-27)
 
@@ -140,6 +229,8 @@ not merged by Blue; model weights untouched; dirty frontend change and F1
   action and target parameters, plan status, latency and prompt hash; they
   never enter Blue inputs. Dashboard budget is 12 requests and two plans per
   agent (12-turn interval), explicitly a demo cap rather than full Red strength.
+  (Superseded 2026-12-17 by the canonical 36/2/20 config; see
+  `docs/current-state.md` section 7.)
   Missing Ollama/model returns HTTP 400 with a clear message.
 - Validation: `/api/models` returns 142 options and exactly seven shortlist
   entries; live 3-5 step episodes passed for main32, fixed, hybrid, set,

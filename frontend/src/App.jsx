@@ -47,9 +47,22 @@ export default function App() {
     request('/api/models')
       .then(({ models: next, catalog_error: catalogError }) => {
         if (cancelled) return;
-        setModels(next || []);
+        const items = next || [];
+        setModels(items);
         setModelsNotice(catalogError || '');
         setModelsError('');
+        // Default to the learned defender (Athena / BC factorized+attention)
+        // when available; keep baselines selectable. This is a black-box swap
+        // point — change modelId to use any other catalog defender.
+        const preferred = items.find((m) => m.id && m.id.includes('bc_fact_attn1'))
+          || items.find((m) => m.shortlist);
+        if (preferred) {
+          setConfig((prev) => (prev.modelId ? prev : {
+            ...prev,
+            policyKind: 'model',
+            modelId: preferred.id,
+          }));
+        }
       })
       .catch((error) => {
         if (!cancelled) {

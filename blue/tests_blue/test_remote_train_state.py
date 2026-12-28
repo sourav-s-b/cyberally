@@ -43,7 +43,7 @@ def test_checkpoint_persists_plateau_bookkeeping(tmp_path):
     assert state["best_it"] == 5
     assert state["stale"] == 3
     assert state["evals_seen"] == 4
-    with open(os.path.join(out, "LATEST")) as f:
+    with open(os.path.join(out, "LATEST_ITER")) as f:
         assert f.read().strip() == "7"
 
 

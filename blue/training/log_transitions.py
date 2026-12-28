@@ -97,9 +97,13 @@ class EpsGuardPolicy:
 
     def select(self, env, agent):
         from blue.core.wrapper import BLUE_AGENTS
-        guard_act = int(self.base.select(env, agent))
         mask = env.get_avail_agent_actions(BLUE_AGENTS.index(agent))
         legal = np.flatnonzero(mask)
+        if legal.size == 0:
+            raise RuntimeError(f"{agent}: empty availability mask")
+        guard_act = int(self.base.select(env, agent))
+        if guard_act not in legal:
+            raise RuntimeError(f"{agent}: guard action {guard_act} is masked")
         if self.rng.random() < self.epsilon:
             act = int(self.rng.choice(legal))
         else:
@@ -246,7 +250,8 @@ def main():
         d = eps[kind]
         for k in d:
             d[k].append(r[k])
-        extra_r = r["obs"].nbytes
+        extra_r = (r["obs"].nbytes + r["pending"].nbytes
+                   + r["propensity"].nbytes)
         total_r += extra_r
         meta_kinds.append(kind)
         meta_seeds.append(seed)
@@ -268,6 +273,7 @@ def main():
         flat[f"propensity_{kind}"] = np.concatenate(d["propensity"])
         flat[f"rewards_{kind}"] = np.concatenate(d["rewards"])
         flat[f"done_{kind}"] = np.concatenate(d["done"])
+    flat["schema"] = np.asarray(SCHEMA_VERSION)
     flat["lengths"] = np.asarray(meta_lens, dtype=np.int32)
     flat["meta_kinds"] = np.asarray(meta_kinds)
     flat["meta_seeds"] = np.asarray(meta_seeds, dtype=np.int64)

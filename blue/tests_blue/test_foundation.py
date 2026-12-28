@@ -64,6 +64,35 @@ def test_small_capacity_rejected():
         env.step([0]*5)
 
 
+def test_eleven_user_hosts_per_subnet_raise_naming_bound(monkeypatch):
+    gen = wrapper.EnterpriseScenarioGenerator
+    monkeypatch.setattr(gen, "MIN_USER_HOSTS", 11)
+    monkeypatch.setattr(gen, "MAX_USER_HOSTS", 11)
+    env = wrapper.CC4MARLEnv(steps=30)
+    with pytest.raises(ValueError, match="MAX_USER_HOSTS=10"):
+        env.reset()
+
+
+def test_seven_server_hosts_per_subnet_raise_naming_bound(monkeypatch):
+    gen = wrapper.EnterpriseScenarioGenerator
+    monkeypatch.setattr(gen, "MIN_SERVER_HOSTS", 7)
+    monkeypatch.setattr(gen, "MAX_SERVER_HOSTS", 7)
+    env = wrapper.CC4MARLEnv(steps=30)
+    with pytest.raises(ValueError, match="MAX_SERVER_HOSTS=6"):
+        env.reset()
+
+
+def test_default_capacity_shapes_unchanged(quiet):
+    info = quiet.get_env_info()
+    assert info["n_actions"] == 155 and info["obs_shape"] == 510
+    assert info["max_hosts_per_agent"] == [51] * 5
+    per = wrapper.CC4MARLEnv(per_agent_bounds=True, steps=30)
+    per.reset()
+    per_info = per.get_env_info()
+    assert per_info["max_hosts_per_agent"] == [17, 17, 17, 17, 51]
+    assert per_info["n_actions_per_agent"] == [53, 53, 53, 53, 155]
+
+
 def test_pending_action_keeps_original_target(quiet):
     env = quiet
     agent = "blue_agent_0"

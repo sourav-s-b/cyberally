@@ -80,12 +80,13 @@ def flatten_log(demos, gamma):
 
 
 def load_policy(ckpt_dir, obs_dim, n_actions, n_agents, hidden_dim,
-                attn_layers, rtg_dim):
+                attn_layers, rtg_dim, bilinear_history=0):
     import torch as th
     from types import SimpleNamespace as SN
     from blue.policies import factorized
     args = SN(hidden_dim=hidden_dim, n_actions=n_actions, use_rnn=True,
-              n_agents=n_agents, attn_layers=attn_layers, rtg_dim=rtg_dim)
+              n_agents=n_agents, attn_layers=attn_layers, rtg_dim=rtg_dim,
+              bilinear_history=bilinear_history)
     policy = factorized.FactorizedRNNAgent(obs_dim, args)
     agent_path = os.path.join(ckpt_dir, "0", "agent.th")
     policy.load_state_dict(th.load(agent_path, map_location="cpu"))
@@ -177,11 +178,12 @@ def fit_fqe(flat, pi_NS, obs_dim, n_actions, gamma,
 
 
 def score_candidate(flat, ckpt_dir, hidden_dim, attn_layers, rtg_dim,
-                    gamma, q_iters, batch, lr, fit_seeds):
+                    gamma, q_iters, batch, lr, fit_seeds, bilinear_history=0):
     import torch as th
     obs_dim, n_actions = flat["obs_dim"], flat["n_actions"]
     policy = load_policy(ckpt_dir, obs_dim, n_actions, flat["n_agents"],
-                         hidden_dim, attn_layers, rtg_dim)
+                         hidden_dim, attn_layers, rtg_dim,
+                         bilinear_history=bilinear_history)
     pi_S, pi_NS, pi_S0 = carried_greedy_actions(policy, flat, hidden_dim)
     assert pi_S.shape[0] == flat["S"].shape[0]
     v_s0, resids = [], []
@@ -210,6 +212,7 @@ def main():
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--hidden-dim", type=int, default=64)
     ap.add_argument("--attn-layers", type=int, default=0)
+    ap.add_argument("--bilinear-history", type=int, default=0, choices=(0, 1))
     ap.add_argument("--rtg-dim", type=int, default=0)
     ap.add_argument("--fit-seeds", type=int, nargs="+", default=[0, 1])
     ap.add_argument("--out", default=None)
@@ -231,7 +234,7 @@ def main():
         v_s0, resids = score_candidate(
             flat, ckpt_dir, cli.hidden_dim, cli.attn_layers,
             cli.rtg_dim, cli.gamma, cli.q_iters, cli.batch, cli.lr,
-            cli.fit_seeds)
+            cli.fit_seeds, bilinear_history=cli.bilinear_history)
         row = {"label": label, "ckpt": ckpt_dir,
                "v_s0_mean": float(np.mean(v_s0)),
                "v_s0_seeds": [float(v) for v in v_s0],

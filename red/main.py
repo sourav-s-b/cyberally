@@ -189,9 +189,9 @@ def main(argv=None):
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--seeds", type=int, nargs="+", default=[7629, 7630, 7631])
     parser.add_argument("--steps", type=int, default=400)
-    parser.add_argument("--max-requests", type=int, default=72)
-    parser.add_argument("--plans-per-agent", type=int, default=4)
-    parser.add_argument("--plan-interval", type=int, default=12)
+    parser.add_argument("--max-requests", type=int, default=36)
+    parser.add_argument("--plans-per-agent", type=int, default=2)
+    parser.add_argument("--plan-interval", type=int, default=20)
     parser.add_argument("--timeout", type=float, default=60)
     args = parser.parse_args(argv)
     return run(args.output, LLMConfig(args.model, max_requests=args.max_requests,

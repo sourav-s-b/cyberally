@@ -41,9 +41,14 @@ def main():
     parser.add_argument("--attn-layers", type=int, default=0,
                         help="cross-slot self-attention layers in the "
                              "factorized head (proposal 03); 0 = off")
+    parser.add_argument("--bilinear-history", type=int, default=0,
+                        choices=(0, 1),
+                        help="bilinear slot x history host term in the "
+                             "factorized head (F2); 0 = legacy additive")
     parser.add_argument("--agent", default="rnn",
-                        choices=("rnn", "rnn_factorized"),
-                        help="actor head to distill into (proposal 02)")
+                        choices=("rnn", "rnn_factorized", "rnn_factorized_liquid"),
+                        help="actor head to distill into (proposal 02/03; "
+                             "rnn_factorized_liquid = CfC/Liquid temporal encoder ablation)")
     parser.add_argument("--aux-host-weight", type=float, default=0.0,
                         help="auxiliary CE on the factorized host selector "
                              "(host index of non-global teacher actions; "
@@ -66,8 +71,9 @@ def main():
     from blue.common import logutil
     sys.path.insert(0, os.path.join(_REPO_ROOT, "third_party", "epymarl", "src"))
     from modules.agents import REGISTRY as agent_REGISTRY
-    from blue.policies import factorized
+    from blue.policies import factorized, liquid
     agent_REGISTRY["rnn_factorized"] = factorized.FactorizedRNNAgent
+    agent_REGISTRY["rnn_factorized_liquid"] = liquid.LiquidFactorizedAgent
     data = np.load(cli.demos)
     obs = data["obs"]        # (E, A, T, D)
     actions = data["actions"]
@@ -94,7 +100,8 @@ def main():
     stopper = valsplit.EarlyStopper(patience=cli.early_stop_patience)
 
     args = SN(hidden_dim=cli.hidden_dim, n_actions=n_actions, use_rnn=True,
-              n_agents=n_agents, attn_layers=cli.attn_layers)
+              n_agents=n_agents, attn_layers=cli.attn_layers,
+              bilinear_history=cli.bilinear_history)
     agent = agent_REGISTRY[cli.agent](obs_dim, args)
     opt = th.optim.Adam(agent.parameters(), lr=cli.lr)
     # Inverse-sqrt class weights: the teacher is ~55% Sleep and exact
@@ -114,8 +121,8 @@ def main():
     tot_nonsleep_correct = tot_nonsleep = 0
     host_correct = host_toks = 0
     use_aux = cli.aux_host_weight > 0
-    if use_aux and cli.agent != "rnn_factorized":
-        raise SystemExit("--aux-host-weight needs --agent rnn_factorized")
+    if use_aux and cli.agent not in ("rnn_factorized", "rnn_factorized_liquid"):
+        raise SystemExit("--aux-host-weight needs a factorized agent")
     aux_fn = th.nn.CrossEntropyLoss(ignore_index=-100, reduction="none")
     for epoch in range(1, cli.epochs + 1):
         np.random.shuffle(torder)
@@ -266,6 +273,7 @@ def main():
                    "opt_lr": cli.opt_lr, "agent": cli.agent,
                    "aux_host_weight": cli.aux_host_weight,
                    "attn_layers": cli.attn_layers,
+                   "bilinear_history": cli.bilinear_history,
                    "hidden_dim": cli.hidden_dim, "seed": cli.seed,
                    "weighted": True,
                    "val_frac": cli.val_frac, "val_seed": cli.val_seed,

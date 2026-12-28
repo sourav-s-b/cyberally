@@ -206,6 +206,48 @@ def test_bilinear_grad_and_roundtrip(tmp_path):
                     other(x, th.zeros(2, 64))[0])
 
 
+def test_bilinear_ckpt_loads_only_with_threaded_flag(tmp_path):
+    # F2 threading: a bilinear checkpoint must load through the eval loader
+    # (directly and via the registry) when bilinear_history is threaded,
+    # and fail loudly (missing-key assertion) when it is not.
+    import blue.core.wrapper as wrapper
+    from CybORG.Agents import SleepAgent
+    from blue.policies.eval_mappo import GreedyCheckpointPolicy
+    from blue.policies.registry import build as registry_build
+    agent = FactorizedRNNAgent(872, _args_bilinear())
+    ckpt = tmp_path / "ckpt"
+    ckpt.mkdir()
+    th.save(agent.state_dict(), str(ckpt / "agent.th"))
+    real_red = wrapper.DiscoveryFSRed
+    real_green = wrapper.EnterpriseGreenAgent
+    wrapper.DiscoveryFSRed = SleepAgent
+    wrapper.EnterpriseGreenAgent = SleepAgent
+    try:
+        env = wrapper.CC4MARLEnv(steps=6, temporal_features=("ages", "belief"),
+                                 include_root_session=True)
+        env_info = env.get_env_info()
+        env.reset()
+        with pytest.raises(AssertionError):
+            GreedyCheckpointPolicy(str(ckpt), env_info=env_info,
+                                   agent_type="rnn_factorized")
+        pol = GreedyCheckpointPolicy(str(ckpt), env_info=env_info,
+                                     agent_type="rnn_factorized",
+                                     bilinear_history=1)
+        assert hasattr(pol.agent, "history_proj")
+        for _ in range(3):
+            acts = {a: pol.select(env, a) for a in wrapper.BLUE_AGENTS}
+            env.step(acts)
+        pol.reset()
+        reg = registry_build("mappo_ckpt_factorized", ckpt_dir=str(ckpt),
+                             bilinear_history=1,
+                             temporal_features=("ages", "belief"),
+                             include_root_session=True)
+        assert hasattr(reg.agent, "history_proj")
+    finally:
+        wrapper.DiscoveryFSRed = real_red
+        wrapper.EnterpriseGreenAgent = real_green
+
+
 def test_greedy_ckpt_resume_factorized(tmp_path):
     # Minimal ckpt-resume path: random-weights agent.th in ckpt layout,
     # GreedyCheckpointPolicy loads it and emits legal actions for a few

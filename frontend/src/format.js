@@ -99,9 +99,40 @@ export function buildSiemNdjson(state) {
         evaluation_only: event.type === 'evaluation' || event.evaluation_only === true,
       };
       if (event.red_occupied_hosts !== undefined) doc.red_occupied_hosts = event.red_occupied_hosts;
+      if (event.explanation) {
+        doc.xai = event.explanation;
+        doc.why = event.explanation.why || event.explanation.reason || null;
+        doc.triggering_facts = event.explanation.triggering_facts || null;
+        doc.result_status = event.explanation.result_status || null;
+        doc.completed = event.explanation.completed ?? null;
+        doc.failed = event.explanation.failed ?? null;
+        doc.verified = event.explanation.verified || 'not_separately_recorded';
+        doc.policy_rationale = event.explanation.policy_rationale || null;
+        doc.privileged_evaluation_only = event.explanation.privileged_evaluation_only ?? false;
+        doc.confidence = event.explanation.confidence || 'factual_recorded_only';
+      }
       lines.push(JSON.stringify({ index: { _index: index, _id: `${episodeId}-${seq}` } }));
       lines.push(JSON.stringify(doc));
     });
+  if (state.xai_episode) {
+    const summary = state.xai_episode;
+    lines.push(JSON.stringify({ index: { _index: index, _id: `${episodeId}-xai-episode` } }));
+    lines.push(JSON.stringify({
+      export_version: 'cyberally-dashboard-siem-v1',
+      event_type: 'xai_episode_summary',
+      episode_id: episodeId,
+      seed: state.seed ?? null,
+      tick: summary.tick ?? state.tick ?? 0,
+      timestamp: state.events?.[0]?.time || null,
+      description: summary.narrative || summary.summary || 'Per-episode XAI summary',
+      risk_level: 'info',
+      tags: ['xai', 'episode-summary', 'evidence-linked', 'factual-recorded-only'],
+      evaluation_only: false,
+      xai: summary,
+      evaluation_only_detail: summary.evaluation_only || null,
+      limitations: summary.limitations || [],
+    }));
+  }
   return lines.length ? `${lines.join('\n')}\n` : '';
 }
 

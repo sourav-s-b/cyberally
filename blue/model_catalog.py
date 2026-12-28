@@ -228,6 +228,7 @@ def _setactor_items(torch) -> list[dict]:
                 "include_root_session": True,
                 "return_conditioned": False,
                 "attention_layers": 0,
+                "bilinear_history": 0,
                 "compatible": False,
                 "status": str(exc),
                 "bytes": actor_path.stat().st_size,
@@ -334,6 +335,7 @@ def _harness_residual_items(torch) -> list[dict]:
                 "include_root_session": True,
                 "return_conditioned": False,
                 "attention_layers": 0,
+                "bilinear_history": 0,
                 "compatible": False,
                 "status": str(exc),
                 "bytes": actor_path.stat().st_size,
@@ -469,7 +471,10 @@ def catalog() -> list[dict]:
                 raise ValueError("missing fc1.weight")
             keys = set(state)
             has_rtg = first.shape[1] == 873
-            if "slot_enc.weight" in keys:
+            if "rnn.time.weight" in keys and "slot_enc.weight" in keys:
+                architecture = "Factorized Liquid (CfC)"
+                agent_type = "rnn_factorized_liquid"
+            elif "slot_enc.weight" in keys:
                 architecture = "Factorized recurrent"
                 agent_type = "rnn_factorized"
             elif "fc2.weight" in keys:
@@ -482,6 +487,10 @@ def catalog() -> list[dict]:
                                     and len(key.split(".")) > 3})
             if attention_layers:
                 architecture += f" + {attention_layers}-layer slot attention"
+            bilinear_history = int(any(
+                key.startswith("history_proj.") for key in keys))
+            if bilinear_history:
+                architecture += " + bilinear history"
             if has_rtg:
                 architecture += " + return conditioning"
             groups, includes_root = _temporal_layout(first.shape[1], has_rtg)
@@ -510,6 +519,7 @@ def catalog() -> list[dict]:
                 "include_root_session": includes_root,
                 "return_conditioned": has_rtg,
                 "attention_layers": attention_layers,
+                "bilinear_history": bilinear_history,
                 "compatible": compatible,
                 "status": outcome,
                 "bytes": checkpoint.stat().st_size,
@@ -532,6 +542,7 @@ def catalog() -> list[dict]:
                 "include_root_session": True,
                 "return_conditioned": False,
                 "attention_layers": 0,
+                "bilinear_history": 0,
                 "compatible": False,
                 "status": str(exc),
                 "bytes": checkpoint.stat().st_size,

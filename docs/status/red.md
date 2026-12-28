@@ -1,5 +1,89 @@
 # Red handoff
 
+## Planner-config canonicalization, 2026-12-17
+
+- Task (updated-task-list, owner Abhinav): resolve Red code defaults
+  (`interval=12`, `max_plans_per_agent=4`, `max_requests=72`) vs the dashboard
+  cap (2 plans, 12-turn interval, 12 requests) and the evaluator protocol.
+- Decision: canonical is the frozen LLM-Red evaluation protocol —
+  **36 global requests, 2 plans per agent, 20 actionable turns** (recorded in
+  `docs/status/blue-llmred-evaluation.md` and the D16 manifest).
+- Changed: `red/planned_agent.py` `PlannerConfig` defaults (`20`/`2`);
+  `red/main.py` CLI defaults (`36`/`2`/`20`); `red/blue_env.py` default
+  `max_requests=36`; `blue/dashboard_server.py` constants (`36`/`20`/`2`);
+  `blue/tests_blue/test_dashboard_llm_trace.py` expected interval `20`.
+- Recorded in `docs/current-state.md` section 7. Historical runs keep their own
+  recorded configs. The dashboard remains a bounded planner.
+- Cross-lane note: dashboard/test changes are Blue-owned; they implement the
+  Abhinav-owned config decision and need Blue review before merge.
+- Validation: `pytest red/tests blue/tests_blue/test_dashboard_llm_trace.py`
+  **82 passed**; `scripts/check_source.py` syntax OK.
+
+## S2 HTTP attack-planner scaffold, 2026-12-17
+
+- What: `red/attacks/planner.py` — bounded LLM planner selecting among the D6
+  modules (`sqli-product-search`, `broken-auth-whoami`, `idor-user-object`,
+  `xss-product-review`). Allow-listed parameters only (IDs/token); raw payload
+  keys (`sqli_payload`, `xss_marker`) are rejected. Every plan is validated
+  against the module catalogue (availability + parameter shape) before
+  execution; invalid proposals are recorded, never executed. Per-turn trace
+  stores parameter **keys**, planner/attack latency, request counts, and
+  `executed_invalid_actions: 0`; no bodies, raw output, or secrets.
+- Why: S2 was blocked on a live D5 container, but its planner/validation/trace
+  logic can be built and tested against the D6 scaffold with a fixture client
+  and transport (no Ollama/model or network run).
+- Files: `red/attacks/planner.py`, `red/attacks/__init__.py`,
+  `red/attacks/README.md`, `red/tests/test_attack_planner.py`.
+- Validation: `pytest red/tests` + dashboard trace test **82 passed**
+  (16 new planner/validation cases); `scripts/check_source.py` syntax OK on
+  380 tracked files (new files syntax-checked by import in tests).
+- Not done: live end-to-end run against a real model and the D5 Juice Shop
+  container; D7 episode-runner wiring; validated Juice Shop paths/payloads.
+  Tests do not claim real attack success or model behaviour.
+- Next: after D5 exists, run the planner against the real container, validate
+  module paths/payloads, and record the first S2 episode with latency.
+
+## D6 attack-module scaffold, 2026-12-16
+
+- What: `red/attacks/` — 4 scripted HTTP attacks aligned to D4 `RedAction`
+  (`sql_injection`, `broken_authentication`, `idor`, `xss`) with deterministic
+  control-vs-probe checks; stdlib `UrllibTransport` restricted to
+  loopback/RFC1918 unless `--allow-host`; timestamped JSONL evidence; CLI
+  (`python -m red.attacks`); tests.
+- Why: D6 needs objective success/fail per attack; live wiring is blocked on
+  Rohit's D5 Juice Shop container and D4/D2 freeze.
+- Files: `red/attacks/{spec,transport,modules,runner,__init__,__main__}.py`,
+  `red/attacks/README.md`, `red/tests/test_attacks.py`.
+- The Juice Shop paths/payloads are **candidates**, not validated against a real
+  image yet. IDOR requires `--param idor_token=...`; otherwise it is recorded as
+  `skipped`, not failed.
+- Validation: `pytest red/tests` **64 passed** (8 new); `scripts/check_source.py`
+  OK (380 tracked files); `python -m red.attacks --list` prints 4 modules.
+- Not done: live D5 run, D7 episode-runner integration, S2 LLM planner; no
+  external targets.
+- Next: validate paths/payloads against D5, then wire the modules into S2.
+
+## D16 clean LLM-Red rerun protocol, 2026-12-16
+
+- Intended branch `red/d16-llmred-clean-rerun` after Gate G0 (D1). This entry is
+  drafted on the `blue/xai-factual-slice` checkout and must not go to `main`.
+- Drafted `docs/coordination/d16-llmred-clean-rerun.md` and the skeleton
+  `docs/proposals/manifests/d16-llmred-clean-rerun-skeleton-20261216.json`.
+  Neither is frozen; **no run launched**.
+- Purpose: remove the `recovered_from` caveat on the 24-seed block (7641–7664)
+  with 48/48 committed-code episodes (`blue.training.llmred_eval`, arms
+  `lancer` + `actor_guard`, 400 steps).
+- Blockers verified on this machine: only `qwen3.5:4b` is installed (historical
+  `llama3.1:8b`/`qwen2.5:3b` absent); 7641–7664 is **CONTAMINATED** (24/24);
+  `seed_audit --free-blocks 24` leaves only `8469–8480` usable because
+  `8481–8500` is confirm-only; `ablation_risk/real_s0/actor.th` and
+  `risk_model_v2.pkl` are missing (available: `reference_s0`, `set_s0`,
+  `fixed_s0`, `hybrid_s0` and `event_time_rl/scorer.pkl`).
+- Next: Esther allocates a clean 24-seed block; Abhinav + Esther pin the model;
+  Sourav provides or signs off the actor/risk artifacts. Then freeze and run,
+  after the active `real-fixed-gen1-20261216` cycle finishes.
+- Validation: none (draft only). Planned command is in the coordination doc.
+
 ## LLM main attacker and Blue Lancer integration, 2026-10-07
 
 - Working branch: `red/blue-lancer-comparison`, isolated worktree

@@ -88,7 +88,7 @@ def build_config(steps=100, t_max=800, seed=7, results="blue/results",
                   init_ckpt="", shaping=False,
                   warmup_steps=0, warmup_critic_only=True,
                   agent="rnn", kl_teacher_ckpt="", kl_teacher_coef=0.1,
-                  attn_layers=0):
+                  attn_layers=0, bilinear_history=0):
     """MAPPO config; algorithm keys mirror EPyMARL's mappo.yaml."""
     return {
         "name": "mappo_cc4",
@@ -155,6 +155,7 @@ def build_config(steps=100, t_max=800, seed=7, results="blue/results",
         "kl_teacher_ckpt": kl_teacher_ckpt,
         "kl_teacher_coef": kl_teacher_coef,
         "attn_layers": attn_layers,
+        "bilinear_history": bilinear_history,
     }
 
 

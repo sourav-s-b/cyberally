@@ -6,6 +6,8 @@ The torch-spec test never loads a checkpoint: under the sim venv the build
 must fail loudly at the torch import; under the train venv it must fail on
 the bogus ckpt path instead of silently mis-scoring.
 """
+import multiprocessing as mp
+
 import pytest
 
 from blue.policies.eval_parallel import build_cells, run_pool, trace_sha, _cached_build
@@ -16,6 +18,11 @@ from blue.policies.registry import build, needs_torch
 SEEDS = (7629, 7640)
 STEPS = 25
 
+# The fork start method is POSIX-only; Windows provides spawn instead.
+_FORK = "fork" in mp.get_all_start_methods()
+requires_fork = pytest.mark.skipif(
+    not _FORK, reason="fork multiprocessing start method is POSIX-only")
+
 
 def _serial_results():
     return evaluate_policies(
@@ -24,6 +31,7 @@ def _serial_results():
         seeds=SEEDS, steps=STEPS, snapshot_steps=(STEPS,))
 
 
+@requires_fork
 def test_pool_matches_serial():
     serial = _serial_results()
     cells = build_cells(["round_robin", "hybrid_none"], {}, list(SEEDS),
@@ -41,6 +49,7 @@ def test_pool_matches_serial():
         assert rr["trace_sha256"] == hy["trace_sha256"]
 
 
+@requires_fork
 def test_cross_worker_determinism():
     cells = build_cells(["round_robin"], {}, [7629], STEPS, "validity", {})
     first = run_pool(cells, 1, "fork")[0]
@@ -88,6 +97,7 @@ def test_pool_policy_cache_reuse_is_identical():
     assert p3 is not p1  # different specs do not collide
 
 
+@requires_fork
 def test_pool_result_cache_serves_identical(tmp_path, monkeypatch):
     # Second identical pool run is served from the persisted cache with
     # bit-identical numbers; disabling the cache reruns everything.

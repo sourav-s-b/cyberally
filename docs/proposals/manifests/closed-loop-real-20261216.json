@@ -1,0 +1,65 @@
+{
+  "status": "FROZEN-PRE-RUN",
+  "created": "2026-12-16",
+  "note": "First real (non-smoke) closed-loop cycle. Fixed 0.5 SetActor+attention challenger retrained with the strict Lancer coverage guard active, gated on fresh new/old/retention suites. Training return alone never promotes. Seeds audited free immediately before freeze; no protected block touched.",
+  "branch": "blue/xai-factual-slice",
+  "source_commit": "687019d5a3c253b035f881c7f8bed17bd14ac38b",
+  "seed_audit": {
+    "command": ".venv-train/Scripts/python.exe -m blue.training.seed_audit --check 7606 7628",
+    "result": "FREE - no recorded consumption (23 seeds; 384 used seeds discovered)",
+    "block": "7606-7628",
+    "protected_blocks_checked": ["7809-8200", "8501+", "8301-8400", "7801-7808", "8481-8500 confirm (not opened)"]
+  },
+  "runtime": {
+    "python": "3.12.16",
+    "torch": "2.2.0+cpu",
+    "numpy": "1.26.4",
+    "scikit-learn": "1.7.2",
+    "scorer": "blue/results/event_time_rl/scorer.pkl",
+    "scorer_sha256": "ec4026a3c81c2746253f306fd7add00a07f42fe13533b856fb6b4d01b8402fcd"
+  },
+  "generation": {
+    "schema_version": "cyberally-closed-loop-v1",
+    "pool_id": "blue-scenario-pool-closed-loop-7606",
+    "generation": 1,
+    "parent_generation": null,
+    "red_regimes": ["discovery", "finite"],
+    "red_schedule": "alternating_discovery_finite_each_iteration",
+    "seed_plan": {
+      "train": [7606, 7607, 7608, 7609, 7610, 7611, 7612, 7613],
+      "new": [7614, 7615, 7616, 7617, 7618],
+      "old": [7619, 7620, 7621, 7622, 7623],
+      "retention": [7624, 7625, 7626, 7627, 7628]
+    },
+    "source_commit": "687019d5a3c253b035f881c7f8bed17bd14ac38b"
+  },
+  "arch": "fixed",
+  "training_rngs": [0, 1],
+  "training": {
+    "iters": 6,
+    "eps_per_iter": 4,
+    "steps": 400,
+    "threads": 2,
+    "guard": "strict_lancer_coverage_guard_active",
+    "credit": "monte_carlo_lambda_1",
+    "bonus": 1.0,
+    "explore": 0.5,
+    "lr": 0.003,
+    "critic_lr": 0.0003,
+    "temp": 0.5
+  },
+  "gate": {
+    "min_new_lower_bound": 0.0,
+    "max_regression": 10.0,
+    "bootstrap_reps": 10000,
+    "bootstrap_seed": 20261025,
+    "unit": "paired per-seed native-return difference (learned - strict_lancer), pooled over discovery+finite"
+  },
+  "claim": "Descriptive generation-1 cycle. Two training RNGs, single pool generation. Promotion means the predeclared paired gate passed; it is not a population-level superiority claim. Rejection is recorded as an honest negative.",
+  "limitations": [
+    "Single pool generation; retention is a fresh suite, not multi-generation retention.",
+    "Five eval seeds per suite; paired CIs are descriptive, not a confirmatory study.",
+    "No real payload mutation or LLM-driven Red evolution; Red is the two scripted regimes.",
+    "Privileged truth stays evaluation-only; XAI/SIEM rows are recorded facts, not reasoning."
+  ]
+}

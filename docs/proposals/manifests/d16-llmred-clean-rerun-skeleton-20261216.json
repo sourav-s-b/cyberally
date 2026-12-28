@@ -1,0 +1,62 @@
+{
+  "status": "skeleton, not frozen; blocked on seed allocation, model pin, and artifact decisions",
+  "created": "2026-12-16",
+  "task": "D16",
+  "owner": "Abhinav (Red)",
+  "intended_branch": "red/d16-llmred-clean-rerun",
+  "note": "Draft only. Re-run blue.training.seed_audit and freeze before any run. This is not a result.",
+  "reason": "Remove the source caveat on the 24-seed LLM-Red comparison: rows 0-42 came from a lost uncommitted evaluator, rows 43-47 from committed code; one checkpoint, one training seed.",
+  "historical_block": {
+    "seeds": "7641-7664",
+    "status": "CONTAMINATED per seed_audit on 2026-12-16 (24/24 already used)",
+    "artifacts_sha256": {
+      "blue/results/llmred/eval_fresh24.json": "e4a70983d68fbb5a367d49439a8f58d59db99868d65618634a545c306d22a6a9",
+      "blue/results/llmred/eval_fresh24.partial.jsonl": "a85447539511453279fe03d8bb0a7934a351983f01529f73212b5a8338aed9a0"
+    }
+  },
+  "evaluator": {
+    "path": "blue/training/llmred_eval.py",
+    "schema_note": "records run_fingerprint, per-episode partial JSONL, source hashes, model digest; refuses seeds 7809-8200",
+    "horizon_steps": 400,
+    "arms": ["lancer", "actor_guard"],
+    "episodes": 48,
+    "planner": {"max_requests": 36, "plans_per_agent": 2, "plan_interval": 20}
+  },
+  "blockers_verified_20261216": {
+    "model": {
+      "installed": ["qwen3.5:4b"],
+      "historical": ["llama3.1:8b (digest 46e0c10c039e...)", "qwen2.5:3b"],
+      "impact": "model change is a new attacker regime; do not compare to old numbers"
+    },
+    "seeds": {
+      "free_blocks_ge_24": ["8469-8500 (but 8481-8500 is confirm-only -> 12 usable)"],
+      "usable_fresh": "8469-8480 only (12 seeds); need 12 more",
+      "used_count": 399
+    },
+    "actor": {
+      "historical_missing": "blue/results/ablation_risk/real_s0/actor.th",
+      "available": [
+        "blue/results/gpt_harness/v2_sensitivity/reference_s0/actor.th",
+        "blue/results/architecture_gate_ablation_v1/set_s0/actor.th",
+        "blue/results/architecture_gate_ablation_v1/fixed_s0/actor.th",
+        "blue/results/architecture_gate_ablation_v1/hybrid_s0/actor.th"
+      ]
+    },
+    "risk_model": {
+      "historical_missing": "blue/results/risk_model_v2.pkl",
+      "available": ["blue/results/event_time_rl/scorer.pkl"]
+    },
+    "compute": "real closed-loop cycle real-fixed-gen1-20261216 running; do not run D16 concurrently (~50 min inference)"
+  },
+  "decisions_required": [
+    {"id": 1, "owner": "Esther", "decision": "allocate a clean 24-seed block (open 8481-8500 under a pre-registered gate, or pair 8469-8480 with 12 fresh seeds)", "recommended": true},
+    {"id": 2, "owner": "Abhinav+Esther", "decision": "pin historical model or pre-register qwen3.5:4b as a new regime"},
+    {"id": 3, "owner": "Sourav", "decision": "provide real_s0 + risk_model_v2, or sign off reference_s0 + scorer.pkl / --ablation zero as a new protocol"}
+  ],
+  "acceptance": [
+    "48/48 episodes from committed code at a recorded SHA, no recovered_from",
+    "seed block audited FREE immediately before freeze; not 7641-7664",
+    "result written to docs/status/red.md with numbers, not weights; blue/results stays gitignored",
+    "model/checkpoint/risk choices recorded as a new protocol, not blended with 7641-7664"
+  ]
+}

@@ -43,6 +43,8 @@ def main():
                         help="Prechelt strips before stop + best restore; "
                              "0 = legacy fixed --epochs")
     parser.add_argument("--attn-layers", type=int, default=0)
+    parser.add_argument("--bilinear-history", type=int, default=0,
+                        choices=(0, 1))
     parser.add_argument("--agent", default="rnn_factorized",
                         choices=("rnn", "rnn_factorized"))
     parser.add_argument("--aux-host-weight", type=float, default=0.0)
@@ -105,6 +107,7 @@ def main():
 
     args = SN(hidden_dim=cli.hidden_dim, n_actions=n_actions, use_rnn=True,
               n_agents=n_agents, attn_layers=cli.attn_layers,
+              bilinear_history=cli.bilinear_history,
               rtg_dim=1)  # trailing RTG scalar; heads see obs+id as before
     if cli.agent != "rnn_factorized":
         raise SystemExit("RvS needs rnn_factorized (flat head has no RTG split)")
@@ -240,6 +243,7 @@ def main():
                    "agent": cli.agent,
                    "aux_host_weight": cli.aux_host_weight,
                    "attn_layers": cli.attn_layers,
+                   "bilinear_history": cli.bilinear_history,
                    "hidden_dim": cli.hidden_dim, "seed": cli.seed,
                    "rtg_scale": RTG_SCALE, "weighted": True,
                    "val_frac": cli.val_frac, "val_seed": cli.val_seed,

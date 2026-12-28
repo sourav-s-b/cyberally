@@ -5,7 +5,6 @@ import { Badge, Panel, PanelHeader, SecondaryButton } from '../ui.jsx';
 const FILTERS = [
   { value: 'all', label: 'All' },
   { value: 'defense', label: 'Blue actions' },
-  { value: 'evaluation', label: 'Evaluation labels' },
   { value: 'system', label: 'System' },
 ];
 

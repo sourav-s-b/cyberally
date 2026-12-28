@@ -63,8 +63,10 @@ is consulted: the selector uses the source session's discovered ports.
 
 @dataclass(frozen=True)
 class PlannerConfig:
-    interval: int = 12  # actionable turns, excluding pending actions
-    max_plans_per_agent: int = 4  # each episode; global client budget is separate
+    # Canonical D16/LLM-Red protocol: 2 plans per agent, 20 actionable turns,
+    # 36 global requests per episode (see docs/current-state.md section 7).
+    interval: int = 20  # actionable turns, excluding pending actions
+    max_plans_per_agent: int = 2  # each episode; global client budget is separate
 
     def __post_init__(self):
         for value in (self.interval, self.max_plans_per_agent):

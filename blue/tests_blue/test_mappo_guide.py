@@ -177,17 +177,19 @@ def test_temperature_flows_into_update():
     buf1 = [_row(feat_val=float(i % 3), k=3, tick=i,
                  ret=float(i % 5 - 2), choice=i % 3, temp=1.0)
             for i in range(64)]
+    # Record behaviour log-probs once at the temp=1.0 rollout, then vary only
+    # the update temperature below. Recomputing OLD per buffer would make the
+    # importance ratio temperature-invariant and the assertion vacuous.
+    actor, _ = build_nets(hidden=8)
+    torch.manual_seed(1)
+    for b in buf1:
+        F = th.from_numpy(b["feats"][:3])
+        with th.no_grad():
+            r = th.tanh(actor(F))
+        logits = ((th.from_numpy(b["base"][:3]) + r)
+                  / b["temp"])
+        b["logp"] = float(th.log_softmax(logits, dim=0)[b["choice"]])
     buf2 = [dict(b, temp=0.5) for b in buf1]
-    for buf in (buf1, buf2):
-        actor, _ = build_nets(hidden=8)
-        torch.manual_seed(1)
-        for b in buf:
-            F = th.from_numpy(b["feats"][:3])
-            with th.no_grad():
-                r = th.tanh(actor(F))
-            logits = ((th.from_numpy(b["base"][:3]) + r)
-                      / b["temp"])
-            b["logp"] = float(th.log_softmax(logits, dim=0)[b["choice"]])
     s1, s2 = [], []
     for buf, out in ((buf1, s1), (buf2, s2)):
         actor, _ = build_nets(hidden=8)

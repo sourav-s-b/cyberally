@@ -21,9 +21,10 @@ reward-over-steps chart, steps-per-second speed control and a dashboard
 audit-trail SIEM NDJSON export. An optional LLM Red opponent can be selected
 from the Red picker; it calls local Ollama only (`qwen2.5:3b` by default) and
 shows a Red-only planner/action trace with the validated goal, optional focus,
-native tactical action, plan status and latency. The dashboard caps LLM Red at
-12 requests and two plans per agent; this is a demonstration budget, not a
-full-strength attacker run. A compact Blue action trace sits beside it; Red
+native tactical action, plan status and latency. The dashboard uses the
+canonical LLM-Red planner budget (36 requests, two plans per agent, 20-turn
+interval; section 7), still a bounded planner rather than an unbounded
+attacker. A compact Blue action trace sits beside it; Red
 details open a modal, while Blue details open the analyst page. Analyst and
 state payloads expose `pending_action`, `last_action` and `last_result` per
 host, and topology connectors colour pending or recent Remove (orange),
@@ -349,3 +350,104 @@ random.
 - **Aspirational**: from the review deck. Sub-100 ms actions, MTTR under 5 s,
   >90 % false-positive reduction, Docker/eBPF containment and zero-day
   resilience are **not** results and are not achievable inside CybORG.
+
+---
+
+## 7. Wave-4/5 code-audit errata (2026-12-16, verified by reading simulator code)
+
+Source: `docs/research/layer1-wave4-code-and-structure-20261216.md` (Y1/Y3/Y4/Z4),
+`layer1-wave5-proposals-20261216.md`, reconciled in
+`docs/research/reconciliation-feasibility-waves-20261216.md`. Items below
+supersede contrary parametrisations in earlier research docs. **Verified =
+read in code this session (key lines spot-checked locally); unverified items
+are flagged and must not be cited as fact.**
+
+### Verified facts
+
+1. **Emission is degenerate and file-flag-driven, not a fitted matrix.**
+   Clean hosts have zero files (`EnterpriseScenarioGenerator` passes no
+   files), so P(CONFIRMED | clean, never-infected) = 0 exactly. Every
+   successful exploit plants `cmd.{sh,exe}` and every successful escalation
+   plants `escalate.{sh,exe}` (density 0.9, unsigned; `ExploitAction.py:231`,
+   `EscalateAction.py`); neither name is in the `FileType` benign map, so
+   both read as UNKNOWN files ⇒ CONFIRMED (`blue/core/masking.py:15`
+   `detection_hit`). Consequences: root-compromised ⇒ P(CONFIRMED)=1;
+   exploit-route user ⇒ 1; **phishing/abstract-route user ⇒ 0** (PhishingEmail
+   plants no file — the only invisible compromise class, fed by Green-work
+   phishing at ≈0.0033/tick/user-host while Red is routable).
+2. **VERIFY is a tracker state, not an emission.** A single empty Analyse
+   increments `empty_strikes`; UNKNOWN after 2 consecutive empties
+   (`masking.py`). Per-scan outcome is binary {CONFIRMED, empty}. Any
+   `e_{x,VERIFY}` parameter is ≡0 — delete it from fitting plans.
+3. **There is no per-tick compromise bill.** `BlueRewardMachine` pays only on
+   events: RIA on successful Red Impact (requires root session + active
+   OTService; OT granted to *all* hosts in operational subnets incl. routers;
+   −1…−10 by zone×phase, −10 only OpA/phase1 and OpB/phase2), LWF on failed
+   GreenLocalWork (−1…−10; only operational *user* hosts can reach −10 —
+   Green agents exist on user hosts only), ASF on failed GreenAccessService.
+   Impact is one-shot per OT service until Restore reactivates it.
+4. **False-Restore cost F = 1, constant.** `Restore.cost = -1`; restore resets
+   services to a healthy backup (reliability 100) — no LWF penalty for
+   restoring a clean host. Any zone/phase-varying F_{h,p} in earlier docs is
+   superseded. Restore efficacy α_S = 1 for all acquired sessions/files
+   (quirk: contractor starter session is in the backup, so its privileged
+   label resurrects; emission still empty).
+5. **Remove never deletes files.** It stops monitored suspicious processes
+   (Monitor `sus_pids`; exploit detection_rate 0.95 generic, 1.0 SSH) and
+   cannot remove root-user processes or phishing-abstract sessions.
+   Post-Remove Analyse therefore re-CONFIRMs with probability 1 whenever a
+   file was planted — Remove→Restore escalation in the heuristic is forced
+   by code, not a design choice.
+6. **Known code traps (do not build on these):** ASF reliability path is dead
+   (`GreenAccessService.py:176` tests a bound method — degradation cannot
+   cause ASF failures; server/router compromise is reward-free except via
+   OT-RIA and spread); exploit action selector excludes its top-weighted
+   option when >1 weighted choices exist; `prob_vuln_proc_occurs = 1.0` makes
+   RFI/Haraka exploit paths unreachable (the dead `random()` draw still
+   consumes RNG stream — preserve it at defaults); host counts >10 users or
+   >6 servers per subnet break `BlueFixedActionWrapper` indexing
+   (capacity must fail loudly — reconciliation item F3).
+7. **Lancer-style constants** (`blue/policies/hybrid.py:175-177`): init 1.0,
+   touch_decay 0.5, detect_boost +2, novelty +1, suspicious_bonus +2,
+   **fruitless_decay 1.0** (suspicious bonus never decays by default).
+   Wave‑5 Z4 derives event-cost-rate orderings differing from these constants
+   mainly in: OT-active root in hot phase (highest urgency), OT-inactive
+   (post-Impact) non-user root (≈0 direct cost — sticky bonus chases a spent
+   one-shot; Restore there is negative-value), OT vs non-OT user-session
+   urgency, and phase-boundary priority flips. Ordering change is **not**
+   adopted yet — gated on the X1 replay-calibration funnel (reconciliation F4).
+
+### Unverified — do not cite as fact
+
+- LLM-planner config mismatch (code defaults interval=12/max 4 plans vs
+  dashboard caps 2/~20): reported by wave‑5 Z1 code reading; **awaiting Red
+  owner confirmation** of intended values.
+- Exploit success-rate range σ∈[~0.17,1] (selector-bug derivation, wave‑4 Y1):
+  analytically derived, not yet replay-confirmed against measured logs.
+- Phishing hazard exact form: (1/3)·(1−P_GreenFailure)·0.01 per user-host tick
+  (Z4 correction; rate value from code constants, gating fit-only).
+- Any "arXiv:2611.14068 audit" claim about charged discarded Restores
+  (mentioned in wave‑3 X3): **not fetched to a primary source — unverified.**
+  The wrapper behaviour (busy-agent actions discarded) is locally audited;
+  a reward charge for discards is not established.
+- Prinster et al., "Conformal Policy Control," arXiv:2603.02196, ICML 2026:
+  verified real by wave‑3 X2 (arXiv + PMLR fetched). Safe to cite.
+## 8. Canonical LLM-Red planner configuration (2026-12-17)
+
+Decision: the canonical planner config is the frozen LLM-Red evaluation
+protocol — **36 global requests per episode, 2 plans per agent, 20 actionable
+turns between plans**. The same value is now used in Red code, the evaluator
+and the dashboard, replacing Red's drifted defaults (`72`/`4`/`12`) and the
+dashboard's old demo cap (`12`/`2`/`12`).
+
+| Location | Setting |
+|---|---|
+| `red/planned_agent.py` `PlannerConfig` | `interval=20`, `max_plans_per_agent=2` |
+| `red/main.py` CLI defaults | `--max-requests 36 --plans-per-agent 2 --plan-interval 20` |
+| `red/blue_env.py` default `LLMConfig` | `max_requests=36` |
+| `blue/training/llmred_eval.py` | already `36`/`2`/`20`; manifest unchanged |
+| `blue/dashboard_server.py` | `LLM_RED_MAX_REQUESTS=36`, `LLM_RED_PLAN_INTERVAL=20`, `LLM_RED_MAX_PLANS=2` |
+
+Historical runs keep the config recorded in their own manifests; this decision
+changes defaults, not past numbers. The dashboard is still a bounded planner,
+not a full-strength attacker.

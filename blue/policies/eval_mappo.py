@@ -42,7 +42,8 @@ class GreedyCheckpointPolicy:
     """
 
     def __init__(self, ckpt_dir, hidden_dim=64, env_info=None,
-                 agent_type="rnn", attn_layers=0, reset_interval=0):
+                 agent_type="rnn", attn_layers=0, reset_interval=0,
+                 bilinear_history=0):
         """reset_interval: zero the carried GRU hidden every K per-agent
         steps (V6 hidden-refresh ablation). 0 = never (legacy rollout);
         1 = memoryless scoring, the no-retraining GRU-vs-feedforward test:
@@ -64,11 +65,15 @@ class GreedyCheckpointPolicy:
         input_shape = self.obs_dim
         args = SN(hidden_dim=hidden_dim, n_actions=self.n_actions,
                   n_agents=self.n_agents, use_rnn=True,
-                  attn_layers=attn_layers)
+                  attn_layers=attn_layers, bilinear_history=bilinear_history)
         if agent_type == "rnn_factorized":
             from blue.policies import factorized
             agent_REGISTRY["rnn_factorized"] = (
                 factorized.FactorizedRNNAgent)
+        if agent_type == "rnn_factorized_liquid":
+            from blue.policies import liquid
+            agent_REGISTRY["rnn_factorized_liquid"] = (
+                liquid.LiquidFactorizedAgent)
         self.agent = agent_REGISTRY[agent_type](input_shape, args)
         state = th.load(os.path.join(ckpt_dir, "agent.th"),
                         map_location="cpu", weights_only=True)

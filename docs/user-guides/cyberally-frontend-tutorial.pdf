@@ -1,0 +1,3847 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<<
+/Producer (pypdf)
+/Title (Cyberally CAGE4 Frontend Tutorial)
+/Author (Cyberally project)
+/Subject (Dashboard tutorial and seven Blue model architectures)
+>>
+endobj
+2 0 obj
+<<
+/Type /Pages
+/Count 16
+/Kids [ 4 0 R 12 0 R 14 0 R 16 0 R 18 0 R 20 0 R 22 0 R 24 0 R 26 0 R 28 0 R 30 0 R 32 0 R 34 0 R 36 0 R 38 0 R 40 0 R ]
+>>
+endobj
+3 0 obj
+<<
+/Type /Catalog
+/Pages 2 0 R
+>>
+endobj
+4 0 obj
+<<
+/Contents 5 0 R
+/MediaBox [ 0 0 595.2756 841.8898 ]
+/Resources <<
+/ExtGState <<
+/gRLs0 <<
+/ca 0.09
+>>
+/gRLs1 <<
+/ca 1
+>>
+>>
+/Font 6 0 R
+/ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>>
+/Rotate 0
+/Trans <<
+>>
+/Type /Page
+/Parent 2 0 R
+>>
+endobj
+5 0 obj
+<<
+/Length 2440
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+q
+.839216 .870588 .921569 RG
+n 56.69291 36.85039 m 538.5827 36.85039 l S
+BT /F1 7 Tf 8.4 TL ET
+.32549 .384314 .482353 rg
+BT 1 0 0 1 56.69291 22.67717 Tm (CAGE4 dashboard tutorial \267 checked 27 October 2026) Tj T* ET
+BT 1 0 0 1 534.6907 22.67717 Tm (1) Tj T* ET
+Q
+q
+1 0 0 1 62.69291 708.3307 cm
+Q
+q
+1 0 0 1 56.69291 467.3858 cm
+q
+.062745 .090196 .164706 rg
+n 0 240.9449 481.8898 -240.9449 re f*
+0 0 0 rg
+BT /F1 10 Tf 12 TL ET
+q
+1 0 0 1 17 189 cm
+q
+.32549 .384314 .482353 rg
+BT 1 0 0 1 0 2.6 Tm /F1 7.6 Tf 10.2 TL (CYBERALLY) Tj T* ET
+Q
+Q
+q
+1 0 0 1 17 171 cm
+Q
+q
+1 0 0 1 17 101 cm
+q
+BT 1 0 0 1 0 41 Tm 35 TL /F2 29 Tf 1 1 1 rg (A guided tour of the) Tj  T* (CAGE4 frontend) Tj T* ET
+Q
+Q
+q
+1 0 0 1 17 55 cm
+q
+.847059 .890196 1 rg
+BT 1 0 0 1 0 24 Tm /F1 12 Tf 18 TL (What the dashboard shows, how to run a simulation, and what the seven candidate) Tj T* (Blue models actually are.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 17 35 cm
+Q
+q
+1 0 0 1 17 17 cm
+q
+.847059 .890196 1 rg
+BT 1 0 0 1 0 6 Tm /F1 12 Tf 18 TL (A practical tutorial for a first-time viewer) Tj T* ET
+Q
+Q
+q
+Q
+Q
+Q
+q
+1 0 0 1 62.69291 453.3858 cm
+Q
+q
+1 0 0 1 62.69291 422.1858 cm
+q
+BT 1 0 0 1 0 16.2 Tm 12.6 TL /F1 9 Tf .12549 .168627 .25098 rg (This guide follows the current React app under ) Tj /F2 9 Tf (frontend/src) Tj /F1 9 Tf ( and its local Python dashboard server. It covers the user) Tj T* (journey first, followed by an in-depth guide to the seven Blue candidate artifacts and their neural-network designs.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 409.1858 cm
+Q
+q
+1 0 0 1 56.69291 371.1858 cm
+q
+.847059 .231373 .329412 rg
+/gRLs0 gs
+n 0 38 481.8898 -38 re f*
+0 0 0 rg
+/gRLs1 gs
+BT /F1 10 Tf 12 TL ET
+q
+1 0 0 1 9 7 cm
+q
+.062745 .090196 .164706 rg
+BT 1 0 0 1 0 15.2 Tm /F2 8.8 Tf 12 TL (This is a local CAGE4/CybORG simulation. Red and Blue actions happen inside a software model; the) Tj T* (dashboard does not attack or protect real computers.) Tj T* ET
+Q
+Q
+q
+1 J
+1 j
+.847059 .231373 .329412 RG
+.8 w
+n 0 38 m 481.8898 38 l S
+n 0 0 m 481.8898 0 l S
+n 0 0 m 0 38 l S
+n 481.8898 0 m 481.8898 38 l S
+Q
+Q
+Q
+q
+1 0 0 1 62.69291 359.1858 cm
+Q
+q
+1 0 0 1 62.69291 332.7858 cm
+q
+.32549 .384314 .482353 rg
+BT 1 0 0 1 0 12.8 Tm /F1 7.6 Tf 10.2 TL -0.08016 Tw (Prepared to help a first-time viewer understand and explain the frontend. Model notes reflect checked source and research records available) Tj T* 0 Tw (in this repository on 27 October 2026.) Tj T* ET
+Q
+Q
+ 
+
+endstream
+endobj
+6 0 obj
+<<
+/F1 7 0 R
+/F2 8 0 R
+/F3 9 0 R
+/F4 10 0 R
+/F5 11 0 R
+>>
+endobj
+7 0 obj
+<<
+/BaseFont /Helvetica
+/Encoding /WinAnsiEncoding
+/Name /F1
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+8 0 obj
+<<
+/BaseFont /Helvetica-Bold
+/Encoding /WinAnsiEncoding
+/Name /F2
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+9 0 obj
+<<
+/BaseFont /Courier
+/Encoding /WinAnsiEncoding
+/Name /F3
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+10 0 obj
+<<
+/BaseFont /Symbol
+/Name /F4
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+11 0 obj
+<<
+/BaseFont /Helvetica-Oblique
+/Encoding /WinAnsiEncoding
+/Name /F5
+/Subtype /Type1
+/Type /Font
+>>
+endobj
+12 0 obj
+<<
+/Contents 13 0 R
+/MediaBox [ 0 0 595.2756 841.8898 ]
+/Resources <<
+/ExtGState <<
+/gRLs0 <<
+/ca 0.09
+>>
+/gRLs1 <<
+/ca 1
+>>
+>>
+/Font 6 0 R
+/ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>>
+/Rotate 0
+/Trans <<
+>>
+/Type /Page
+/Parent 2 0 R
+>>
+endobj
+13 0 obj
+<<
+/Length 4485
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+q
+.839216 .870588 .921569 RG
+n 56.69291 799.3701 m 538.5827 799.3701 l S
+BT /F2 7 Tf 8.4 TL ET
+.32549 .384314 .482353 rg
+BT 1 0 0 1 56.69291 809.2913 Tm (CYBERALLY  /  FRONTEND FIELD GUIDE) Tj T* ET
+.839216 .870588 .921569 RG
+n 56.69291 36.85039 m 538.5827 36.85039 l S
+BT /F1 7 Tf 8.4 TL ET
+.32549 .384314 .482353 rg
+BT 1 0 0 1 56.69291 22.67717 Tm (CAGE4 dashboard tutorial \267 checked 27 October 2026) Tj T* ET
+BT 1 0 0 1 534.6907 22.67717 Tm (2) Tj T* ET
+Q
+q
+1 0 0 1 62.69291 766.1622 cm
+q
+.32549 .384314 .482353 rg
+BT 1 0 0 1 0 2.6 Tm /F1 7.6 Tf 10.2 TL (01 / ORIENTATION) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 738.1622 cm
+q
+.062745 .090196 .164706 rg
+BT 1 0 0 1 0 5 Tm /F2 20 Tf 25 TL (What is this frontend?) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 704.9622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 16.2 Tm /F1 9 Tf 12.6 TL (Cyberally is a local research dashboard around the CAGE4 Enterprise cyber-range simulator. It makes an episode) Tj T* (visible and easier to inspect.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 696.9622 cm
+Q
+q
+1 0 0 1 62.69291 598.9622 cm
+q
+.062745 .090196 .164706 rg
+n 0 98 481.8898 -17.5 re f*
+1 1 1 rg
+n 0 80.5 481.8898 -17.7 re f*
+.94902 .960784 .984314 rg
+n 0 62.8 481.8898 -17.7 re f*
+1 1 1 rg
+n 0 45.1 481.8898 -27.4 re f*
+.94902 .960784 .984314 rg
+n 0 17.7 481.8898 -17.7 re f*
+0 0 0 rg
+BT /F1 10 Tf 12 TL ET
+q
+1 0 0 1 5 84.5 cm
+q
+1 1 1 rg
+BT 1 0 0 1 0 1.7 Tm /F2 7.8 Tf 9.5 TL (Part) Tj T* ET
+Q
+Q
+q
+1 0 0 1 101.378 84.5 cm
+q
+1 1 1 rg
+BT 1 0 0 1 0 1.7 Tm /F2 7.8 Tf 9.5 TL (What it does) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 66.8 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Red agent) Tj T* ET
+Q
+Q
+q
+1 0 0 1 101.378 66.8 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Simulated adversary following a selected CAGE4 Red policy.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 49.1 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (CAGE4 / CybORG) Tj T* ET
+Q
+Q
+q
+1 0 0 1 101.378 49.1 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Maintains the simulated network, host observations, action timing and native team reward.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 31.4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Blue agents) Tj T* ET
+Q
+Q
+q
+1 0 0 1 101.378 21.7 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 11.9 Tm /F1 7.5 Tf 9.7 TL (Five simulated defenders make decisions from their permitted observations. Blue can be a baseline or a saved) Tj T* (research actor.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Frontend) Tj T* ET
+Q
+Q
+q
+1 0 0 1 101.378 4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Shows episode status, topology, actions, reward/penalty history and evidence; offers controls and exports.) Tj T* ET
+Q
+Q
+q
+1 J
+1 j
+.839216 .870588 .921569 RG
+.35 w
+n 0 98 m 481.8898 98 l S
+n 0 0 m 481.8898 0 l S
+n 0 0 m 0 98 l S
+n 481.8898 0 m 481.8898 98 l S
+n 0 80.5 m 481.8898 80.5 l S
+n 0 62.8 m 481.8898 62.8 l S
+n 0 45.1 m 481.8898 45.1 l S
+n 0 17.7 m 481.8898 17.7 l S
+n 96.37795 0 m 96.37795 98 l S
+Q
+Q
+Q
+q
+1 0 0 1 62.69291 590.9622 cm
+Q
+q
+1 0 0 1 62.69291 559.7622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 16.2 Tm /F1 9 Tf 12.6 TL (The browser page polls a local Python server. The server runs the simulator and serves the built React files. The) Tj T* (graph and charts visualize that simulator state; they are not independent sensors.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 528.5622 cm
+q
+BT 1 0 0 1 0 16.2 Tm 12.6 TL /F1 9 Tf .12549 .168627 .25098 rg (Main destinations: ) Tj /F2 9 Tf (Home) Tj /F1 9 Tf ( \(start or resume\), ) Tj /F2 9 Tf (Configure CAGE4 Episode) Tj /F1 9 Tf ( \(choose Red, Blue and settings\), then ) Tj /F2 9 Tf (Live) Tj T* (Monitoring) Tj /F1 9 Tf (, ) Tj /F2 9 Tf (Logs) Tj /F1 9 Tf ( and ) Tj /F2 9 Tf (Blue Analyst View) Tj /F1 9 Tf (.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 518.5622 cm
+Q
+q
+1 0 0 1 56.69291 480.5622 cm
+q
+.894118 .466667 .180392 rg
+/gRLs0 gs
+n 0 38 481.8898 -38 re f*
+0 0 0 rg
+/gRLs1 gs
+BT /F1 10 Tf 12 TL ET
+q
+1 0 0 1 9 7 cm
+q
+.062745 .090196 .164706 rg
+BT 1 0 0 1 0 15.2 Tm /F2 8.8 Tf 12 TL (There are no real containers, packet captures, endpoint sensors or production network controls here. \223SIEM) Tj T* (NDJSON\224 is a formatted simulator audit export, not real SIEM telemetry.) Tj T* ET
+Q
+Q
+q
+1 J
+1 j
+.894118 .466667 .180392 RG
+.8 w
+n 0 38 m 481.8898 38 l S
+n 0 0 m 481.8898 0 l S
+n 0 0 m 0 38 l S
+n 481.8898 0 m 481.8898 38 l S
+Q
+Q
+Q
+ 
+
+endstream
+endobj
+14 0 obj
+<<
+/Contents 15 0 R
+/MediaBox [ 0 0 595.2756 841.8898 ]
+/Resources <<
+/ExtGState <<
+/gRLs0 <<
+/ca 0.09
+>>
+/gRLs1 <<
+/ca 1
+>>
+>>
+/Font 6 0 R
+/ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>>
+/Rotate 0
+/Trans <<
+>>
+/Type /Page
+/Parent 2 0 R
+>>
+endobj
+15 0 obj
+<<
+/Length 4459
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+q
+.839216 .870588 .921569 RG
+n 56.69291 799.3701 m 538.5827 799.3701 l S
+BT /F2 7 Tf 8.4 TL ET
+.32549 .384314 .482353 rg
+BT 1 0 0 1 56.69291 809.2913 Tm (CYBERALLY  /  FRONTEND FIELD GUIDE) Tj T* ET
+.839216 .870588 .921569 RG
+n 56.69291 36.85039 m 538.5827 36.85039 l S
+BT /F1 7 Tf 8.4 TL ET
+.32549 .384314 .482353 rg
+BT 1 0 0 1 56.69291 22.67717 Tm (CAGE4 dashboard tutorial \267 checked 27 October 2026) Tj T* ET
+BT 1 0 0 1 534.6907 22.67717 Tm (3) Tj T* ET
+Q
+q
+1 0 0 1 62.69291 766.1622 cm
+q
+.32549 .384314 .482353 rg
+BT 1 0 0 1 0 2.6 Tm /F1 7.6 Tf 10.2 TL (02 / FIRST LAUNCH) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 738.1622 cm
+q
+.062745 .090196 .164706 rg
+BT 1 0 0 1 0 5 Tm /F2 20 Tf 25 TL (Start it on Windows) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 717.5622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 3.6 Tm /F1 9 Tf 12.6 TL (The browser and simulator backend are two parts of the same local app. Both need to run on the laptop being used.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 709.5622 cm
+Q
+q
+1 0 0 1 62.69291 687.5622 cm
+q
+.219608 .403922 .839216 rg
+BT 1 0 0 1 0 3 Tm /F2 12 Tf 15 TL (What must be installed or provided) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 669.3622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 13 3.4 Tm /F1 8.8 Tf 12.2 TL -8 0 Td (\177 A clone of the repository, including its bundled model archive.) Tj T* 8 0 Td ET
+Q
+Q
+q
+1 0 0 1 62.69291 651.1622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 13 3.4 Tm /F1 8.8 Tf 12.2 TL -8 0 Td (\177 Node.js 20+ to install/build the frontend.) Tj T* 8 0 Td ET
+Q
+Q
+q
+1 0 0 1 62.69291 620.7622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 13 15.6 Tm /F1 8.8 Tf 12.2 TL -8 0 Td (\177 A compatible Python environment containing the project\222s CAGE4/simulator dependencies. The virtual environment is) Tj T* 8 0 Td (not stored in Git and cannot be copied from Linux to Windows.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 602.5622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 13 3.4 Tm /F1 8.8 Tf 12.2 TL -8 0 Td (\177 For saved neural actors: PyTorch and the scorer requirements. Baselines can run without the optional scorer.) Tj T* 8 0 Td ET
+Q
+Q
+q
+1 0 0 1 62.69291 580.5622 cm
+q
+.219608 .403922 .839216 rg
+BT 1 0 0 1 0 3 Tm /F2 12 Tf 15 TL (Build once from PowerShell, at the repository root) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 566.0622 cm
+%PreformattedPara
+.12549 .168627 .25098 rg
+BT 1 0 0 1 36 2.8 Tm /F3 7.7 Tf 10.5 TL (cd frontend) Tj T* (npm ci) Tj T* (npm run build) Tj T* (cd ..) Tj T* ET
+Q
+q
+1 0 0 1 62.69291 544.0622 cm
+q
+.219608 .403922 .839216 rg
+BT 1 0 0 1 0 3 Tm /F2 12 Tf 15 TL (Install scorer dependencies into the same Python used for the server) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 529.5622 cm
+%PreformattedPara
+.12549 .168627 .25098 rg
+BT 1 0 0 1 36 2.8 Tm /F3 7.7 Tf 10.5 TL (.\\.venv-train\\Scripts\\python.exe -m pip install -r blue\\harness\\requirements.txt) Tj T* ET
+Q
+q
+1 0 0 1 62.69291 503.1622 cm
+q
+BT 1 0 0 1 0 12.8 Tm 10.2 TL /F1 7.6 Tf .32549 .384314 .482353 rg (The scorer pins ) Tj /F2 7.6 Tf (scikit-learn 1.7.2) Tj /F1 7.6 Tf (. If ) Tj /F3 7.6 Tf (.venv-train) Tj /F1 7.6 Tf ( does not exist on Windows, ask the project maintainer for the supported Windows) Tj T* (simulator/PyTorch environment setup; do not use an unrelated system Python.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 481.1622 cm
+q
+.219608 .403922 .839216 rg
+BT 1 0 0 1 0 3 Tm /F2 12 Tf 15 TL (Start the backend from the repository root) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 466.6622 cm
+%PreformattedPara
+.12549 .168627 .25098 rg
+BT 1 0 0 1 36 2.8 Tm /F3 7.7 Tf 10.5 TL (.\\.venv-train\\Scripts\\python.exe -m blue.dashboard_server) Tj T* ET
+Q
+q
+1 0 0 1 62.69291 435.4622 cm
+q
+BT 1 0 0 1 0 16.2 Tm -0.01239 Tw 12.6 TL /F1 9 Tf .12549 .168627 .25098 rg (Keep the terminal open. Open ) Tj /F3 9 Tf (http://127.0.0.1:8765) Tj /F1 9 Tf ( in a browser on that same laptop. On first startup, bundled) Tj T* 0 Tw (model files are unpacked into ignored local result folders.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 56.69291 392.4622 cm
+q
+.219608 .403922 .839216 rg
+/gRLs0 gs
+n 0 38 481.8898 -38 re f*
+0 0 0 rg
+/gRLs1 gs
+BT /F1 10 Tf 12 TL ET
+q
+1 0 0 1 9 7 cm
+q
+.062745 .090196 .164706 rg
+BT 1 0 0 1 0 15.2 Tm /F2 8.8 Tf 12 TL (Pulling the repository does not start the server. Your friend needs their own compatible Python backend) Tj T* (running locally before the browser can load CAGE4.) Tj T* ET
+Q
+Q
+q
+1 J
+1 j
+.219608 .403922 .839216 RG
+.8 w
+n 0 38 m 481.8898 38 l S
+n 0 0 m 481.8898 0 l S
+n 0 0 m 0 38 l S
+n 481.8898 0 m 481.8898 38 l S
+Q
+Q
+Q
+ 
+
+endstream
+endobj
+16 0 obj
+<<
+/Contents 17 0 R
+/MediaBox [ 0 0 595.2756 841.8898 ]
+/Resources <<
+/ExtGState <<
+/gRLs0 <<
+/ca 0.09
+>>
+/gRLs1 <<
+/ca 1
+>>
+>>
+/Font 6 0 R
+/ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>>
+/Rotate 0
+/Trans <<
+>>
+/Type /Page
+/Parent 2 0 R
+>>
+endobj
+17 0 obj
+<<
+/Length 5389
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+q
+.839216 .870588 .921569 RG
+n 56.69291 799.3701 m 538.5827 799.3701 l S
+BT /F2 7 Tf 8.4 TL ET
+.32549 .384314 .482353 rg
+BT 1 0 0 1 56.69291 809.2913 Tm (CYBERALLY  /  FRONTEND FIELD GUIDE) Tj T* ET
+.839216 .870588 .921569 RG
+n 56.69291 36.85039 m 538.5827 36.85039 l S
+BT /F1 7 Tf 8.4 TL ET
+.32549 .384314 .482353 rg
+BT 1 0 0 1 56.69291 22.67717 Tm (CAGE4 dashboard tutorial \267 checked 27 October 2026) Tj T* ET
+BT 1 0 0 1 534.6907 22.67717 Tm (4) Tj T* ET
+Q
+q
+1 0 0 1 62.69291 766.1622 cm
+q
+.32549 .384314 .482353 rg
+BT 1 0 0 1 0 2.6 Tm /F1 7.6 Tf 10.2 TL (03 / CONFIGURE) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 738.1622 cm
+q
+.062745 .090196 .164706 rg
+BT 1 0 0 1 0 5 Tm /F2 20 Tf 25 TL (Choose a simulation before launch) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 704.9622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 16.2 Tm /F1 9 Tf 12.6 TL (Home offers Start Simulation. If an episode is running or paused, it offers Resume Simulation and Start New) Tj T* (Simulation.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 696.9622 cm
+Q
+q
+1 0 0 1 62.69291 674.9622 cm
+q
+.219608 .403922 .839216 rg
+BT 1 0 0 1 0 3 Tm /F2 12 Tf 15 TL (Blue policy options) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 564.9622 cm
+q
+.062745 .090196 .164706 rg
+n 0 106 481.8898 -17.5 re f*
+1 1 1 rg
+n 0 88.5 481.8898 -17.7 re f*
+.94902 .960784 .984314 rg
+n 0 70.8 481.8898 -17.7 re f*
+1 1 1 rg
+n 0 53.1 481.8898 -17.7 re f*
+.94902 .960784 .984314 rg
+n 0 35.4 481.8898 -17.7 re f*
+1 1 1 rg
+n 0 17.7 481.8898 -17.7 re f*
+0 0 0 rg
+BT /F1 10 Tf 12 TL ET
+q
+1 0 0 1 5 92.5 cm
+q
+1 1 1 rg
+BT 1 0 0 1 0 1.7 Tm /F2 7.8 Tf 9.5 TL (Selection) Tj T* ET
+Q
+Q
+q
+1 0 0 1 112.7165 92.5 cm
+q
+1 1 1 rg
+BT 1 0 0 1 0 1.7 Tm /F2 7.8 Tf 9.5 TL (How to explain it) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 74.8 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Round-robin) Tj T* ET
+Q
+Q
+q
+1 0 0 1 112.7165 74.8 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (A systematic heuristic that cycles through investigation targets; useful non-neural reference.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 57.1 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Sleep) Tj T* ET
+Q
+Q
+q
+1 0 0 1 112.7165 57.1 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Does little investigation; a negative control.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 39.4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Masked random) Tj T* ET
+Q
+Q
+q
+1 0 0 1 112.7165 39.4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Samples among actions permitted by the simulator; a basic legal-action control.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 21.7 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Seven candidates) Tj T* ET
+Q
+Q
+q
+1 0 0 1 112.7165 21.7 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Named buttons for seven specific saved research artifacts. Their network designs are on pages 8\22612.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Other policy groups) Tj T* ET
+Q
+Q
+q
+1 0 0 1 112.7165 4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (MAPPO, BC, IQL, RvS, SetActor and hybrid inventories. A family name describes a method, not its quality.) Tj T* ET
+Q
+Q
+q
+1 J
+1 j
+.839216 .870588 .921569 RG
+.35 w
+n 0 106 m 481.8898 106 l S
+n 0 0 m 481.8898 0 l S
+n 0 0 m 0 106 l S
+n 481.8898 0 m 481.8898 106 l S
+n 0 88.5 m 481.8898 88.5 l S
+n 0 70.8 m 481.8898 70.8 l S
+n 0 53.1 m 481.8898 53.1 l S
+n 0 35.4 m 481.8898 35.4 l S
+n 0 17.7 m 481.8898 17.7 l S
+n 107.7165 0 m 107.7165 106 l S
+Q
+Q
+Q
+q
+1 0 0 1 62.69291 542.9622 cm
+q
+.219608 .403922 .839216 rg
+BT 1 0 0 1 0 3 Tm /F2 12 Tf 15 TL (Red opponent and episode settings) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 512.5622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 13 15.6 Tm /F1 8.8 Tf 12.2 TL -8 0 Td (\177 Choose a native CAGE4 Red variant. Optional LLM planner calls an Ollama model running on the same laptop;) Tj T* 8 0 Td (default tag qwen2.5:3b, with a small demonstration request/plan cap.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 482.1622 cm
+q
+BT 1 0 0 1 13 15.6 Tm -8 0 Td 12.2 TL /F1 8.8 Tf .12549 .168627 .25098 rg (\177 A ) Tj /F2 8.8 Tf (seed) Tj /F1 8.8 Tf ( sets the simulation\222s random starting point. Reusing it helps repeat a run under the same) Tj T* 8 0 Td (software/configuration.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 463.9622 cm
+q
+BT 1 0 0 1 13 3.4 Tm -8 0 Td 12.2 TL /F1 8.8 Tf .12549 .168627 .25098 rg (\177 The ) Tj /F2 8.8 Tf (horizon) Tj /F1 8.8 Tf ( is the maximum number of simulator steps. Longer episodes take longer to run.) Tj T* 8 0 Td ET
+Q
+Q
+q
+1 0 0 1 62.69291 445.7622 cm
+q
+BT 1 0 0 1 13 3.4 Tm -8 0 Td 12.2 TL /F1 8.8 Tf .12549 .168627 .25098 rg (\177 Press ) Tj /F2 8.8 Tf (Launch CAGE4 episode) Tj /F1 8.8 Tf (. Starting a new episode replaces the prior active episode.) Tj T* 8 0 Td ET
+Q
+Q
+q
+1 0 0 1 56.69291 404.7622 cm
+q
+.443137 .341176 .784314 rg
+/gRLs0 gs
+n 0 38 481.8898 -38 re f*
+0 0 0 rg
+/gRLs1 gs
+BT /F1 10 Tf 12 TL ET
+q
+1 0 0 1 9 7 cm
+q
+.062745 .090196 .164706 rg
+BT 1 0 0 1 0 15.2 Tm /F2 8.8 Tf 12 TL (For a short classroom demo, use Round-robin, DiscoveryFSRed, seed 7629 and an 80\226120 step horizon. Keep) Tj T* (settings fixed when showing two policies.) Tj T* ET
+Q
+Q
+q
+1 J
+1 j
+.443137 .341176 .784314 RG
+.8 w
+n 0 38 m 481.8898 38 l S
+n 0 0 m 481.8898 0 l S
+n 0 0 m 0 38 l S
+n 481.8898 0 m 481.8898 38 l S
+Q
+Q
+Q
+ 
+
+endstream
+endobj
+18 0 obj
+<<
+/Contents 19 0 R
+/MediaBox [ 0 0 595.2756 841.8898 ]
+/Resources <<
+/ExtGState <<
+/gRLs0 <<
+/ca 0.09
+>>
+/gRLs1 <<
+/ca 1
+>>
+>>
+/Font 6 0 R
+/ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>>
+/Rotate 0
+/Trans <<
+>>
+/Type /Page
+/Parent 2 0 R
+>>
+endobj
+19 0 obj
+<<
+/Length 5554
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+q
+.839216 .870588 .921569 RG
+n 56.69291 799.3701 m 538.5827 799.3701 l S
+BT /F2 7 Tf 8.4 TL ET
+.32549 .384314 .482353 rg
+BT 1 0 0 1 56.69291 809.2913 Tm (CYBERALLY  /  FRONTEND FIELD GUIDE) Tj T* ET
+.839216 .870588 .921569 RG
+n 56.69291 36.85039 m 538.5827 36.85039 l S
+BT /F1 7 Tf 8.4 TL ET
+.32549 .384314 .482353 rg
+BT 1 0 0 1 56.69291 22.67717 Tm (CAGE4 dashboard tutorial \267 checked 27 October 2026) Tj T* ET
+BT 1 0 0 1 534.6907 22.67717 Tm (5) Tj T* ET
+Q
+q
+1 0 0 1 62.69291 766.1622 cm
+q
+.32549 .384314 .482353 rg
+BT 1 0 0 1 0 2.6 Tm /F1 7.6 Tf 10.2 TL (04 / LIVE MONITORING) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 738.1622 cm
+q
+.062745 .090196 .164706 rg
+BT 1 0 0 1 0 5 Tm /F2 20 Tf 25 TL (Read status and control the run) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 717.5622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 3.6 Tm /F1 9 Tf 12.6 TL (The page updates as the backend advances the shared simulation.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 709.5622 cm
+Q
+q
+1 0 0 1 62.69291 548.7622 cm
+q
+.062745 .090196 .164706 rg
+n 0 160.8 481.8898 -17.5 re f*
+1 1 1 rg
+n 0 143.3 481.8898 -27.4 re f*
+.94902 .960784 .984314 rg
+n 0 115.9 481.8898 -27.4 re f*
+1 1 1 rg
+n 0 88.5 481.8898 -17.7 re f*
+.94902 .960784 .984314 rg
+n 0 70.8 481.8898 -17.7 re f*
+1 1 1 rg
+n 0 53.1 481.8898 -17.7 re f*
+.94902 .960784 .984314 rg
+n 0 35.4 481.8898 -17.7 re f*
+1 1 1 rg
+n 0 17.7 481.8898 -17.7 re f*
+0 0 0 rg
+BT /F1 10 Tf 12 TL ET
+q
+1 0 0 1 5 147.3 cm
+q
+1 1 1 rg
+BT 1 0 0 1 0 1.7 Tm /F2 7.8 Tf 9.5 TL (Control / readout) Tj T* ET
+Q
+Q
+q
+1 0 0 1 112.7165 147.3 cm
+q
+1 1 1 rg
+BT 1 0 0 1 0 1.7 Tm /F2 7.8 Tf 9.5 TL (Meaning) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 129.6 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Status + step) Tj T* ET
+Q
+Q
+q
+1 0 0 1 112.7165 119.9 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 11.9 Tm /F1 7.5 Tf 9.7 TL (Running, paused, complete or error; current tick divided by horizon. Steps per second is simulator speed in) Tj T* (wall time, not real-world attack speed.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 102.2 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Speed) Tj T* ET
+Q
+Q
+q
+1 0 0 1 112.7165 92.5 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 11.9 Tm /F1 7.5 Tf 9.7 TL (Changes how fast the page advances the run in wall-clock time; it does not change what a simulator step) Tj T* (means.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 74.8 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Pause / Resume) Tj T* ET
+Q
+Q
+q
+1 0 0 1 112.7165 74.8 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Pauses or resumes the active episode. Home Resume returns to that running/paused episode.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 57.1 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Stop) Tj T* ET
+Q
+Q
+q
+1 0 0 1 112.7165 57.1 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Ends the active episode early. To run again, configure and launch a new one.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 39.4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Episode JSON) Tj T* ET
+Q
+Q
+q
+1 0 0 1 112.7165 39.4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Downloads the current structured episode state.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 21.7 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (SIEM NDJSON) Tj T* ET
+Q
+Q
+q
+1 0 0 1 112.7165 21.7 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Downloads audit events in newline-delimited JSON bulk-style format.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Theme) Tj T* ET
+Q
+Q
+q
+1 0 0 1 112.7165 4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Changes appearance only.) Tj T* ET
+Q
+Q
+q
+1 J
+1 j
+.839216 .870588 .921569 RG
+.35 w
+n 0 160.8 m 481.8898 160.8 l S
+n 0 0 m 481.8898 0 l S
+n 0 0 m 0 160.8 l S
+n 481.8898 0 m 481.8898 160.8 l S
+n 0 143.3 m 481.8898 143.3 l S
+n 0 115.9 m 481.8898 115.9 l S
+n 0 88.5 m 481.8898 88.5 l S
+n 0 70.8 m 481.8898 70.8 l S
+n 0 53.1 m 481.8898 53.1 l S
+n 0 35.4 m 481.8898 35.4 l S
+n 0 17.7 m 481.8898 17.7 l S
+n 107.7165 0 m 107.7165 160.8 l S
+Q
+Q
+Q
+q
+1 0 0 1 62.69291 526.7622 cm
+q
+.219608 .403922 .839216 rg
+BT 1 0 0 1 0 3 Tm /F2 12 Tf 15 TL (Summary cards) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 508.5622 cm
+q
+BT 1 0 0 1 13 3.4 Tm -8 0 Td 12.2 TL /F1 8.8 Tf .12549 .168627 .25098 rg (\177 Red-occupied hosts is explicitly labelled ) Tj /F2 8.8 Tf (evaluation only) Tj /F1 8.8 Tf (; privileged simulator information, not a Blue policy input.) Tj T* 8 0 Td ET
+Q
+Q
+q
+1 0 0 1 62.69291 490.3622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 13 3.4 Tm /F1 8.8 Tf 12.2 TL -8 0 Td (\177 Blue agent decisions is five agents times the joint tick, not a number of successful defenses.) Tj T* 8 0 Td ET
+Q
+Q
+q
+1 0 0 1 62.69291 472.1622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 13 3.4 Tm /F1 8.8 Tf 12.2 TL -8 0 Td (\177 Recent events is the retained event-list count. CAGE4 hosts counts simulated hosts.) Tj T* 8 0 Td ET
+Q
+Q
+q
+1 0 0 1 56.69291 431.1622 cm
+q
+.894118 .466667 .180392 rg
+/gRLs0 gs
+n 0 38 481.8898 -38 re f*
+0 0 0 rg
+/gRLs1 gs
+BT /F1 10 Tf 12 TL ET
+q
+1 0 0 1 9 7 cm
+q
+.062745 .090196 .164706 rg
+BT 1 0 0 1 0 15.2 Tm /F2 8.8 Tf 12 TL (A requested action, completed action, Blue\222s later observation and privileged simulator truth are different) Tj T* (facts. A successful Remove alone does not prove a host is clean.) Tj T* ET
+Q
+Q
+q
+1 J
+1 j
+.894118 .466667 .180392 RG
+.8 w
+n 0 38 m 481.8898 38 l S
+n 0 0 m 481.8898 0 l S
+n 0 0 m 0 38 l S
+n 481.8898 0 m 481.8898 38 l S
+Q
+Q
+Q
+ 
+
+endstream
+endobj
+20 0 obj
+<<
+/Contents 21 0 R
+/MediaBox [ 0 0 595.2756 841.8898 ]
+/Resources <<
+/Font 6 0 R
+/ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>>
+/Rotate 0
+/Trans <<
+>>
+/Type /Page
+/Parent 2 0 R
+>>
+endobj
+21 0 obj
+<<
+/Length 5348
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+q
+.839216 .870588 .921569 RG
+n 56.69291 799.3701 m 538.5827 799.3701 l S
+BT /F2 7 Tf 8.4 TL ET
+.32549 .384314 .482353 rg
+BT 1 0 0 1 56.69291 809.2913 Tm (CYBERALLY  /  FRONTEND FIELD GUIDE) Tj T* ET
+.839216 .870588 .921569 RG
+n 56.69291 36.85039 m 538.5827 36.85039 l S
+BT /F1 7 Tf 8.4 TL ET
+.32549 .384314 .482353 rg
+BT 1 0 0 1 56.69291 22.67717 Tm (CAGE4 dashboard tutorial \267 checked 27 October 2026) Tj T* ET
+BT 1 0 0 1 534.6907 22.67717 Tm (6) Tj T* ET
+Q
+q
+1 0 0 1 62.69291 766.1622 cm
+q
+.32549 .384314 .482353 rg
+BT 1 0 0 1 0 2.6 Tm /F1 7.6 Tf 10.2 TL (05 / TOPOLOGY) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 738.1622 cm
+q
+.062745 .090196 .164706 rg
+BT 1 0 0 1 0 5 Tm /F2 20 Tf 25 TL (How to read the network picture) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 717.5622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 3.6 Tm /F1 9 Tf 12.6 TL (Move the pointer over a host \(or focus it with a keyboard\) to inspect its popup.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 709.5622 cm
+Q
+q
+1 0 0 1 62.69291 539.0622 cm
+q
+.062745 .090196 .164706 rg
+n 0 170.5 481.8898 -17.5 re f*
+1 1 1 rg
+n 0 153 481.8898 -17.7 re f*
+.94902 .960784 .984314 rg
+n 0 135.3 481.8898 -17.7 re f*
+1 1 1 rg
+n 0 117.6 481.8898 -17.7 re f*
+.94902 .960784 .984314 rg
+n 0 99.9 481.8898 -27.4 re f*
+1 1 1 rg
+n 0 72.5 481.8898 -17.7 re f*
+.94902 .960784 .984314 rg
+n 0 54.8 481.8898 -27.4 re f*
+1 1 1 rg
+n 0 27.4 481.8898 -27.4 re f*
+0 0 0 rg
+BT /F1 10 Tf 12 TL ET
+q
+1 0 0 1 5 157 cm
+q
+1 1 1 rg
+BT 1 0 0 1 0 1.7 Tm /F2 7.8 Tf 9.5 TL (Visual element) Tj T* ET
+Q
+Q
+q
+1 0 0 1 112.7165 157 cm
+q
+1 1 1 rg
+BT 1 0 0 1 0 1.7 Tm /F2 7.8 Tf 9.5 TL (Meaning) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 139.3 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Center cloud + curves) Tj T* ET
+Q
+Q
+q
+1 0 0 1 112.7165 139.3 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Network-map center and links to zone cards.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 121.6 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Zone cards) Tj T* ET
+Q
+Q
+q
+1 0 0 1 112.7165 121.6 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Named simulated network zones, grouped by zone type and showing host counts.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 103.9 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Host dots) Tj T* ET
+Q
+Q
+q
+1 0 0 1 112.7165 103.9 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (One host each. Routers are squares; other hosts are circles.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 86.2 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Dot fill) Tj T* ET
+Q
+Q
+q
+1 0 0 1 112.7165 76.5 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 11.9 Tm /F1 7.5 Tf 9.7 TL (Blue evidence category: Clean, Suspicious, Confirmed, Verify or Unknown. It is Blue\222s evidence, not) Tj T* (omniscient truth.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 58.8 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Blue connector) Tj T* ET
+Q
+Q
+q
+1 0 0 1 112.7165 58.8 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Pending/recent Blue action. Remove orange, Restore green, Analyse purple where styled.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 41.1 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Red ring + connector) Tj T* ET
+Q
+Q
+q
+1 0 0 1 112.7165 31.4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 11.9 Tm /F1 7.5 Tf 9.7 TL (With animation on, a retained Red trace matching a host can highlight the host and connector. Remove) Tj T* (orange, Restore green, Analyse purple.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 13.7 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Popup) Tj T* ET
+Q
+Q
+q
+1 0 0 1 112.7165 4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 11.9 Tm /F1 7.5 Tf 9.7 TL (Host name, zone, Blue owner, evidence, subnet, pending/last Blue action and latest matching Red) Tj T* (action/result/step if available.) Tj T* ET
+Q
+Q
+q
+1 J
+1 j
+.839216 .870588 .921569 RG
+.35 w
+n 0 170.5 m 481.8898 170.5 l S
+n 0 0 m 481.8898 0 l S
+n 0 0 m 0 170.5 l S
+n 481.8898 0 m 481.8898 170.5 l S
+n 0 153 m 481.8898 153 l S
+n 0 135.3 m 481.8898 135.3 l S
+n 0 117.6 m 481.8898 117.6 l S
+n 0 99.9 m 481.8898 99.9 l S
+n 0 72.5 m 481.8898 72.5 l S
+n 0 54.8 m 481.8898 54.8 l S
+n 0 27.4 m 481.8898 27.4 l S
+n 107.7165 0 m 107.7165 170.5 l S
+Q
+Q
+Q
+q
+1 0 0 1 62.69291 517.0622 cm
+q
+.219608 .403922 .839216 rg
+BT 1 0 0 1 0 3 Tm /F2 12 Tf 15 TL (Red animation toggle) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 473.2622 cm
+q
+BT 1 0 0 1 0 28.8 Tm 12.6 TL /F1 9 Tf .12549 .168627 .25098 rg (The on/off button is in the ) Tj /F2 9 Tf (Red action trace panel header) Tj /F1 9 Tf ( and is on by default. It only toggles the visual cue. It does) Tj T* -0.01426 Tw (not pause Red or change its policy. If there is no Red trace target matching a visible host, there may be no ring to see;) Tj T* 0 Tw (hover a host and check its Red activity row.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 451.2622 cm
+q
+.219608 .403922 .839216 rg
+BT 1 0 0 1 0 3 Tm /F2 12 Tf 15 TL (Evidence states) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 407.4622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 28.8 Tm /F1 9 Tf 12.6 TL (Clean means the Blue tracker has supporting evidence; Suspicious and Confirmed indicate increasing concern; Verify) Tj T* (means follow-up is needed after remediation; Unknown means Blue lacks adequate evidence. No alert does not prove) Tj T* (safety.) Tj T* ET
+Q
+Q
+ 
+
+endstream
+endobj
+22 0 obj
+<<
+/Contents 23 0 R
+/MediaBox [ 0 0 595.2756 841.8898 ]
+/Resources <<
+/ExtGState <<
+/gRLs0 <<
+/ca 0.09
+>>
+/gRLs1 <<
+/ca 1
+>>
+>>
+/Font 6 0 R
+/ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>>
+/Rotate 0
+/Trans <<
+>>
+/Type /Page
+/Parent 2 0 R
+>>
+endobj
+23 0 obj
+<<
+/Length 5001
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+q
+.839216 .870588 .921569 RG
+n 56.69291 799.3701 m 538.5827 799.3701 l S
+BT /F2 7 Tf 8.4 TL ET
+.32549 .384314 .482353 rg
+BT 1 0 0 1 56.69291 809.2913 Tm (CYBERALLY  /  FRONTEND FIELD GUIDE) Tj T* ET
+.839216 .870588 .921569 RG
+n 56.69291 36.85039 m 538.5827 36.85039 l S
+BT /F1 7 Tf 8.4 TL ET
+.32549 .384314 .482353 rg
+BT 1 0 0 1 56.69291 22.67717 Tm (CAGE4 dashboard tutorial \267 checked 27 October 2026) Tj T* ET
+BT 1 0 0 1 534.6907 22.67717 Tm (7) Tj T* ET
+Q
+q
+1 0 0 1 62.69291 766.1622 cm
+q
+.32549 .384314 .482353 rg
+BT 1 0 0 1 0 2.6 Tm /F1 7.6 Tf 10.2 TL (06 / PENALTIES, TRACES AND LOGS) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 738.1622 cm
+q
+.062745 .090196 .164706 rg
+BT 1 0 0 1 0 5 Tm /F2 20 Tf 25 TL (Explain what happened in an episode) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 717.5622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 3.6 Tm /F1 9 Tf 12.6 TL (In this CAGE4 setup the reward values are penalties, so both chart scales start at zero and extend downward.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 709.5622 cm
+Q
+q
+1 0 0 1 62.69291 537.3622 cm
+q
+.062745 .090196 .164706 rg
+n 0 172.2 481.8898 -17.5 re f*
+1 1 1 rg
+n 0 154.7 481.8898 -17.7 re f*
+.94902 .960784 .984314 rg
+n 0 137 481.8898 -27.4 re f*
+1 1 1 rg
+n 0 109.6 481.8898 -27.4 re f*
+.94902 .960784 .984314 rg
+n 0 82.2 481.8898 -27.4 re f*
+1 1 1 rg
+n 0 54.8 481.8898 -27.4 re f*
+.94902 .960784 .984314 rg
+n 0 27.4 481.8898 -27.4 re f*
+0 0 0 rg
+BT /F1 10 Tf 12 TL ET
+q
+1 0 0 1 5 158.7 cm
+q
+1 1 1 rg
+BT 1 0 0 1 0 1.7 Tm /F2 7.8 Tf 9.5 TL (Panel) Tj T* ET
+Q
+Q
+q
+1 0 0 1 107.0472 158.7 cm
+q
+1 1 1 rg
+BT 1 0 0 1 0 1.7 Tm /F2 7.8 Tf 9.5 TL (What it shows) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 141 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Red bars) Tj T* ET
+Q
+Q
+q
+1 0 0 1 107.0472 141 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Per-step native team penalty. Hover to see the simulator step and penalty at that step.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 123.3 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Purple line) Tj T* ET
+Q
+Q
+q
+1 0 0 1 107.0472 113.6 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 11.9 Tm /F1 7.5 Tf 9.7 TL (Cumulative penalty through time. Hover shows cumulative value too. Its vertical scale is separate from the bars\222) Tj T* (scale.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 95.9 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Cumulative chip) Tj T* ET
+Q
+Q
+q
+1 0 0 1 107.0472 86.2 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 11.9 Tm /F1 7.5 Tf 9.7 TL (Current total native team reward. Within the same scenario/horizon, less negative is better. Compare across) Tj T* (conditions carefully.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 68.5 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Red / Blue traces) Tj T* ET
+Q
+Q
+q
+1 0 0 1 107.0472 58.8 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 11.9 Tm /F1 7.5 Tf 9.7 TL (Recent decisions: step, agent, action, target and result. Red Details opens its trace dialog; Blue More details) Tj T* (opens Analyst View.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 41.1 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Logs) Tj T* ET
+Q
+Q
+q
+1 0 0 1 107.0472 31.4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 11.9 Tm /F1 7.5 Tf 9.7 TL (Newest-first events, filterable as All / Blue actions / Evaluation labels / System. Download audit records as) Tj T* (NDJSON.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 13.7 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Analyst View) Tj T* ET
+Q
+Q
+q
+1 0 0 1 107.0472 4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 11.9 Tm /F1 7.5 Tf 9.7 TL (Blue-owned hosts and observations, per-agent action stream, pending/confirmed/failed counters, host action) Tj T* (history and expandable observations.) Tj T* ET
+Q
+Q
+q
+1 J
+1 j
+.839216 .870588 .921569 RG
+.35 w
+n 0 172.2 m 481.8898 172.2 l S
+n 0 0 m 481.8898 0 l S
+n 0 0 m 0 172.2 l S
+n 481.8898 0 m 481.8898 172.2 l S
+n 0 154.7 m 481.8898 154.7 l S
+n 0 137 m 481.8898 137 l S
+n 0 109.6 m 481.8898 109.6 l S
+n 0 82.2 m 481.8898 82.2 l S
+n 0 54.8 m 481.8898 54.8 l S
+n 0 27.4 m 481.8898 27.4 l S
+n 102.0472 0 m 102.0472 172.2 l S
+Q
+Q
+Q
+q
+1 0 0 1 62.69291 530.3622 cm
+Q
+q
+1 0 0 1 62.69291 499.1622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 16.2 Tm /F1 9 Tf 12.6 TL -0.04819 Tw (Colors are action labels, not scores: orange Remove; green Restore; purple Analyse. A pending action can last across) Tj T* 0 Tw (several simulator ticks. Red trace is separate from Blue observations.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 56.69291 456.1622 cm
+q
+.219608 .403922 .839216 rg
+/gRLs0 gs
+n 0 38 481.8898 -38 re f*
+0 0 0 rg
+/gRLs1 gs
+BT /F1 10 Tf 12 TL ET
+q
+1 0 0 1 9 7 cm
+q
+.062745 .090196 .164706 rg
+BT 1 0 0 1 0 15.2 Tm /F2 8.8 Tf 12 TL (When explaining a decision, ask: what did Blue observe, what did it request, what did the simulator do, and) Tj T* (what evidence did Blue get afterward?) Tj T* ET
+Q
+Q
+q
+1 J
+1 j
+.219608 .403922 .839216 RG
+.8 w
+n 0 38 m 481.8898 38 l S
+n 0 0 m 481.8898 0 l S
+n 0 0 m 0 38 l S
+n 481.8898 0 m 481.8898 38 l S
+Q
+Q
+Q
+ 
+
+endstream
+endobj
+24 0 obj
+<<
+/Contents 25 0 R
+/MediaBox [ 0 0 595.2756 841.8898 ]
+/Resources <<
+/Font 6 0 R
+/ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>>
+/Rotate 0
+/Trans <<
+>>
+/Type /Page
+/Parent 2 0 R
+>>
+endobj
+25 0 obj
+<<
+/Length 7856
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+q
+.839216 .870588 .921569 RG
+n 56.69291 799.3701 m 538.5827 799.3701 l S
+BT /F2 7 Tf 8.4 TL ET
+.32549 .384314 .482353 rg
+BT 1 0 0 1 56.69291 809.2913 Tm (CYBERALLY  /  FRONTEND FIELD GUIDE) Tj T* ET
+.839216 .870588 .921569 RG
+n 56.69291 36.85039 m 538.5827 36.85039 l S
+BT /F1 7 Tf 8.4 TL ET
+.32549 .384314 .482353 rg
+BT 1 0 0 1 56.69291 22.67717 Tm (CAGE4 dashboard tutorial \267 checked 27 October 2026) Tj T* ET
+BT 1 0 0 1 534.6907 22.67717 Tm (8) Tj T* ET
+Q
+q
+1 0 0 1 62.69291 766.1622 cm
+q
+.32549 .384314 .482353 rg
+BT 1 0 0 1 0 2.6 Tm /F1 7.6 Tf 10.2 TL (07 / SEVEN CANDIDATES) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 738.1622 cm
+q
+.062745 .090196 .164706 rg
+BT 1 0 0 1 0 5 Tm /F2 20 Tf 25 TL (Nicknames are labels, not rankings) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 717.5622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 3.6 Tm /F1 9 Tf 12.6 TL (Each name selects one saved experiment artifact. It is neither a medal nor a performance claim.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 709.5622 cm
+Q
+q
+1 0 0 1 62.69291 568.1622 cm
+q
+.062745 .090196 .164706 rg
+n 0 141.4 538.5827 -17.5 re f*
+1 1 1 rg
+n 0 123.9 538.5827 -17.7 re f*
+.94902 .960784 .984314 rg
+n 0 106.2 538.5827 -17.7 re f*
+1 1 1 rg
+n 0 88.5 538.5827 -17.7 re f*
+.94902 .960784 .984314 rg
+n 0 70.8 538.5827 -17.7 re f*
+1 1 1 rg
+n 0 53.1 538.5827 -17.7 re f*
+.94902 .960784 .984314 rg
+n 0 35.4 538.5827 -17.7 re f*
+1 1 1 rg
+n 0 17.7 538.5827 -17.7 re f*
+0 0 0 rg
+BT /F1 10 Tf 12 TL ET
+q
+1 0 0 1 5 127.9 cm
+q
+1 1 1 rg
+BT 1 0 0 1 0 1.7 Tm /F2 7.8 Tf 9.5 TL (Name) Tj T* ET
+Q
+Q
+q
+1 0 0 1 64.52756 127.9 cm
+q
+1 1 1 rg
+BT 1 0 0 1 0 1.7 Tm /F2 7.8 Tf 9.5 TL (Underlying artifact) Tj T* ET
+Q
+Q
+q
+1 0 0 1 248.7795 127.9 cm
+q
+1 1 1 rg
+BT 1 0 0 1 0 1.7 Tm /F2 7.8 Tf 9.5 TL (Question it explores) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 110.2 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Zeus) Tj T* ET
+Q
+Q
+q
+1 0 0 1 64.52756 110.2 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Fixed 0.5 SetActor / attention blend) Tj T* ET
+Q
+Q
+q
+1 0 0 1 248.7795 110.2 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Does averaging two candidate scorers help?) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 92.5 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Hera) Tj T* ET
+Q
+Q
+q
+1 0 0 1 64.52756 92.5 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Learned SetActor / attention gate) Tj T* ET
+Q
+Q
+q
+1 0 0 1 248.7795 92.5 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Can a small network adaptively mix the scorers?) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 74.8 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Poseidon) Tj T* ET
+Q
+Q
+q
+1 0 0 1 64.52756 74.8 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (SetActor gate-ablation arm) Tj T* ET
+Q
+Q
+q
+1 0 0 1 248.7795 74.8 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (How does the set scorer work alone?) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 57.1 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Hades) Tj T* ET
+Q
+Q
+q
+1 0 0 1 64.52756 57.1 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Main32 risk + novelty PPO) Tj T* ET
+Q
+Q
+q
+1 0 0 1 248.7795 57.1 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Can PPO nudge a heuristic with ML features?) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 39.4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Athena) Tj T* ET
+Q
+Q
+q
+1 0 0 1 64.52756 39.4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Attention behavior cloning) Tj T* ET
+Q
+Q
+q
+1 0 0 1 248.7795 39.4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Can a recurrent attention actor imitate a teacher?) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 21.7 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Apollo) Tj T* ET
+Q
+Q
+q
+1 0 0 1 64.52756 21.7 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Return-conditioned RvS) Tj T* ET
+Q
+Q
+q
+1 0 0 1 248.7795 21.7 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Can a desired-return input condition imitation?) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Artemis) Tj T* ET
+Q
+Q
+q
+1 0 0 1 64.52756 4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (IQL / offline AWR, alpha 0.5) Tj T* ET
+Q
+Q
+q
+1 0 0 1 248.7795 4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Can fixed logs support value-weighted imitation/stitching?) Tj T* ET
+Q
+Q
+q
+1 J
+1 j
+.839216 .870588 .921569 RG
+.35 w
+n 0 141.4 m 538.5827 141.4 l S
+n 0 0 m 538.5827 0 l S
+n 0 0 m 0 141.4 l S
+n 538.5827 0 m 538.5827 141.4 l S
+n 0 123.9 m 538.5827 123.9 l S
+n 0 106.2 m 538.5827 106.2 l S
+n 0 88.5 m 538.5827 88.5 l S
+n 0 70.8 m 538.5827 70.8 l S
+n 0 53.1 m 538.5827 53.1 l S
+n 0 35.4 m 538.5827 35.4 l S
+n 0 17.7 m 538.5827 17.7 l S
+n 59.52756 0 m 59.52756 141.4 l S
+n 243.7795 0 m 243.7795 141.4 l S
+Q
+Q
+Q
+q
+1 0 0 1 62.69291 546.1622 cm
+q
+.219608 .403922 .839216 rg
+BT 1 0 0 1 0 3 Tm /F2 12 Tf 15 TL (Neural-network vocabulary) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 418.4622 cm
+q
+.062745 .090196 .164706 rg
+n 0 123.7 481.8898 -17.5 re f*
+1 1 1 rg
+n 0 106.2 481.8898 -17.7 re f*
+.94902 .960784 .984314 rg
+n 0 88.5 481.8898 -17.7 re f*
+1 1 1 rg
+n 0 70.8 481.8898 -17.7 re f*
+.94902 .960784 .984314 rg
+n 0 53.1 481.8898 -17.7 re f*
+1 1 1 rg
+n 0 35.4 481.8898 -17.7 re f*
+.94902 .960784 .984314 rg
+n 0 17.7 481.8898 -17.7 re f*
+0 0 0 rg
+BT /F1 10 Tf 12 TL ET
+q
+1 0 0 1 5 110.2 cm
+q
+1 1 1 rg
+BT 1 0 0 1 0 1.7 Tm /F2 7.8 Tf 9.5 TL (Term) Tj T* ET
+Q
+Q
+q
+1 0 0 1 95.70866 110.2 cm
+q
+1 1 1 rg
+BT 1 0 0 1 0 1.7 Tm /F2 7.8 Tf 9.5 TL (Plain definition) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 92.5 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Feature) Tj T* ET
+Q
+Q
+q
+1 0 0 1 95.70866 92.5 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (A number describing Blue-visible host evidence, freshness, risk, novelty or related inputs.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 74.8 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Candidate score) Tj T* ET
+Q
+Q
+q
+1 0 0 1 95.70866 74.8 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (A model\222s numeric preference for a host/action; higher usually means more preferred.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 57.1 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Residual) Tj T* ET
+Q
+Q
+q
+1 0 0 1 95.70866 57.1 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (A learned score correction added to a fixed heuristic, rather than replacing it.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 39.4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Mask) Tj T* ET
+Q
+Q
+q
+1 0 0 1 95.70866 39.4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (The legal choices for the current state; invalid actions are excluded.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 21.7 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (PPO) Tj T* ET
+Q
+Q
+q
+1 0 0 1 95.70866 21.7 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Online policy optimization using fresh simulator rollouts.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (BC / offline RL) Tj T* ET
+Q
+Q
+q
+1 0 0 1 95.70866 4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (BC copies examples; offline RL learns from a fixed action/reward dataset.) Tj T* ET
+Q
+Q
+q
+1 J
+1 j
+.839216 .870588 .921569 RG
+.35 w
+n 0 123.7 m 481.8898 123.7 l S
+n 0 0 m 481.8898 0 l S
+n 0 0 m 0 123.7 l S
+n 481.8898 0 m 481.8898 123.7 l S
+n 0 106.2 m 481.8898 106.2 l S
+n 0 88.5 m 481.8898 88.5 l S
+n 0 70.8 m 481.8898 70.8 l S
+n 0 53.1 m 481.8898 53.1 l S
+n 0 35.4 m 481.8898 35.4 l S
+n 0 17.7 m 481.8898 17.7 l S
+n 90.70866 0 m 90.70866 123.7 l S
+Q
+Q
+Q
+ 
+
+endstream
+endobj
+26 0 obj
+<<
+/Contents 27 0 R
+/MediaBox [ 0 0 595.2756 841.8898 ]
+/Resources <<
+/ExtGState <<
+/gRLs0 <<
+/ca 0.09
+>>
+/gRLs1 <<
+/ca 1
+>>
+>>
+/Font 6 0 R
+/ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>>
+/Rotate 0
+/Trans <<
+>>
+/Type /Page
+/Parent 2 0 R
+>>
+endobj
+27 0 obj
+<<
+/Length 4320
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+q
+.839216 .870588 .921569 RG
+n 56.69291 799.3701 m 538.5827 799.3701 l S
+BT /F2 7 Tf 8.4 TL ET
+.32549 .384314 .482353 rg
+BT 1 0 0 1 56.69291 809.2913 Tm (CYBERALLY  /  FRONTEND FIELD GUIDE) Tj T* ET
+.839216 .870588 .921569 RG
+n 56.69291 36.85039 m 538.5827 36.85039 l S
+BT /F1 7 Tf 8.4 TL ET
+.32549 .384314 .482353 rg
+BT 1 0 0 1 56.69291 22.67717 Tm (CAGE4 dashboard tutorial \267 checked 27 October 2026) Tj T* ET
+BT 1 0 0 1 534.6907 22.67717 Tm (9) Tj T* ET
+Q
+q
+1 0 0 1 62.69291 766.1622 cm
+q
+.32549 .384314 .482353 rg
+BT 1 0 0 1 0 2.6 Tm /F1 7.6 Tf 10.2 TL (08 / NETWORK DESIGNS) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 738.1622 cm
+q
+.062745 .090196 .164706 rg
+BT 1 0 0 1 0 5 Tm /F2 20 Tf 25 TL (Two kinds of Blue actor) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 717.5622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 3.6 Tm /F1 9 Tf 12.6 TL (Most candidates are small networks that score hosts; simulator rules and a heuristic provide structure.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 709.5622 cm
+Q
+q
+1 0 0 1 62.69291 645.2622 cm
+q
+.062745 .090196 .164706 rg
+n 0 64.3 476.2205 -17.5 re f*
+1 1 1 rg
+n 0 46.8 476.2205 -46.8 re f*
+0 0 0 rg
+BT /F1 10 Tf 12 TL ET
+q
+1 0 0 1 5 50.8 cm
+q
+1 1 1 rg
+BT 1 0 0 1 0 1.7 Tm /F2 7.8 Tf 9.5 TL (Candidate scorers: Zeus, Hera, Poseidon, Hades) Tj T* ET
+Q
+Q
+q
+1 0 0 1 243.1102 50.8 cm
+q
+1 1 1 rg
+BT 1 0 0 1 0 1.7 Tm /F2 7.8 Tf 9.5 TL (Factorized actors: Athena, Apollo, Artemis) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 13.7 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 21.6 Tm /F1 7.5 Tf 9.7 TL (One feature row per candidate host, often plus a baseline score. The) Tj T* (network outputs one correction per host. A legal-candidate mask) Tj T* (constrains selection.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 243.1102 4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 31.3 Tm /F1 7.5 Tf 9.7 TL (A recurrent network summarizes observations over time. A) Tj T* (structured head scores host slots and then commands) Tj T* (\(Analyse/Remove/Restore\), with separate global Sleep/Monitor) Tj T* (scores. Full 51-host-slot output: 2 + \(51 \327 3\) = 155 action logits.) Tj T* ET
+Q
+Q
+q
+1 J
+1 j
+.839216 .870588 .921569 RG
+.35 w
+n 0 64.3 m 476.2205 64.3 l S
+n 0 0 m 476.2205 0 l S
+n 0 0 m 0 64.3 l S
+n 476.2205 0 m 476.2205 64.3 l S
+n 0 46.8 m 476.2205 46.8 l S
+n 238.1102 0 m 238.1102 64.3 l S
+Q
+Q
+Q
+q
+1 0 0 1 62.69291 623.2622 cm
+q
+.219608 .403922 .839216 rg
+BT 1 0 0 1 0 3 Tm /F2 12 Tf 15 TL (Why pool or attend over hosts?) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 579.4622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 28.8 Tm /F1 9 Tf 12.6 TL (The set of candidate hosts can vary. A permutation-aware scorer should assign the same scores if candidate rows are) Tj T* (reordered. Set pooling summarizes the group with masked mean and maximum. Self-attention lets each candidate) Tj T* (compare with other candidates.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 557.4622 cm
+q
+.219608 .403922 .839216 rg
+BT 1 0 0 1 0 3 Tm /F2 12 Tf 15 TL (What inputs are excluded?) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 513.6622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 28.8 Tm /F1 9 Tf 12.6 TL (Blue actors are intended to use Blue-visible data. Privileged Red-session truth is for evaluation only. A risk score is an) Tj T* (estimate from observations, not ground truth. The summary can display evaluation-only measurements without) Tj T* (feeding them into the actor.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 491.6622 cm
+q
+.219608 .403922 .839216 rg
+BT 1 0 0 1 0 3 Tm /F2 12 Tf 15 TL (At inference time) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 447.8622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 28.8 Tm /F1 9 Tf 12.6 TL (Saved weights produce scores. The loader applies the candidate mask, simulator action structure and surrounding) Tj T* (policy rules. Training-only critics estimate value for learning; they are generally not needed to choose the deployed) Tj T* (action.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 56.69291 416.8622 cm
+q
+.847059 .231373 .329412 rg
+/gRLs0 gs
+n 0 26 481.8898 -26 re f*
+0 0 0 rg
+/gRLs1 gs
+BT /F1 10 Tf 12 TL ET
+q
+1 0 0 1 9 7 cm
+q
+.062745 .090196 .164706 rg
+BT 1 0 0 1 0 3.2 Tm /F2 8.8 Tf 12 TL (These networks choose among simulator actions. They do not run arbitrary commands on real computers.) Tj T* ET
+Q
+Q
+q
+1 J
+1 j
+.847059 .231373 .329412 RG
+.8 w
+n 0 26 m 481.8898 26 l S
+n 0 0 m 481.8898 0 l S
+n 0 0 m 0 26 l S
+n 481.8898 0 m 481.8898 26 l S
+Q
+Q
+Q
+ 
+
+endstream
+endobj
+28 0 obj
+<<
+/Contents 29 0 R
+/MediaBox [ 0 0 595.2756 841.8898 ]
+/Resources <<
+/Font 6 0 R
+/ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>>
+/Rotate 0
+/Trans <<
+>>
+/Type /Page
+/Parent 2 0 R
+>>
+endobj
+29 0 obj
+<<
+/Length 6730
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+q
+.839216 .870588 .921569 RG
+n 56.69291 799.3701 m 538.5827 799.3701 l S
+BT /F2 7 Tf 8.4 TL ET
+.32549 .384314 .482353 rg
+BT 1 0 0 1 56.69291 809.2913 Tm (CYBERALLY  /  FRONTEND FIELD GUIDE) Tj T* ET
+.839216 .870588 .921569 RG
+n 56.69291 36.85039 m 538.5827 36.85039 l S
+BT /F1 7 Tf 8.4 TL ET
+.32549 .384314 .482353 rg
+BT 1 0 0 1 56.69291 22.67717 Tm (CAGE4 dashboard tutorial \267 checked 27 October 2026) Tj T* ET
+BT 1 0 0 1 530.7987 22.67717 Tm (10) Tj T* ET
+Q
+q
+1 0 0 1 62.69291 766.1622 cm
+q
+.32549 .384314 .482353 rg
+BT 1 0 0 1 0 2.6 Tm /F1 7.6 Tf 10.2 TL (09 / SETACTOR FAMILY) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 738.1622 cm
+q
+.062745 .090196 .164706 rg
+BT 1 0 0 1 0 5 Tm /F2 20 Tf 25 TL (Zeus, Hera and Poseidon in detail) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 717.5622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 3.6 Tm /F1 9 Tf 12.6 TL (These three are variants of one controlled architecture comparison.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 709.5622 cm
+Q
+q
+1 0 0 1 62.69291 687.5622 cm
+q
+.219608 .403922 .839216 rg
+BT 1 0 0 1 0 3 Tm /F2 12 Tf 15 TL (SetActor branch) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 673.0622 cm
+%PreformattedPara
+.12549 .168627 .25098 rg
+BT 1 0 0 1 36 2.8 Tm /F3 7.7 Tf 10.5 TL (Host features \(92\) + scaled base score \(1\)) Tj T* (  ) Tj /F4 7.7 Tf 10.5 TL (\256) Tj /F3 7.7 Tf 10.5 TL ( Linear 93) Tj /F4 7.7 Tf 10.5 TL (\256) Tj /F3 7.7 Tf 10.5 TL (64, tanh: candidate embedding) Tj T* (  ) Tj /F4 7.7 Tf 10.5 TL (\256) Tj /F3 7.7 Tf 10.5 TL ( masked set mean + masked set maximum) Tj T* (  ) Tj /F4 7.7 Tf 10.5 TL (\256) Tj /F3 7.7 Tf 10.5 TL ( concatenate each host embedding + both summaries \(192\)) Tj T* (  ) Tj /F4 7.7 Tf 10.5 TL (\256) Tj /F3 7.7 Tf 10.5 TL ( Linear 192) Tj /F4 7.7 Tf 10.5 TL (\256) Tj /F3 7.7 Tf 10.5 TL (64, tanh) Tj T* (  ) Tj /F4 7.7 Tf 10.5 TL (\256) Tj /F3 7.7 Tf 10.5 TL ( Linear 64) Tj /F4 7.7 Tf 10.5 TL (\256) Tj /F3 7.7 Tf 10.5 TL (1: one residual score per candidate) Tj T* ET
+Q
+q
+1 0 0 1 62.69291 641.8622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 16.2 Tm /F1 9 Tf 12.6 TL -0.108014 Tw (The pooled summaries give each host local information and a compact description of the candidate group. The chosen) Tj T* 0 Tw (score correction is combined with the Lancer heuristic and a valid-candidate mask.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 59.52756 523.0622 cm
+q
+1 1 1 rg
+n 0 113.8 476.2205 -113.8 re f*
+0 0 0 rg
+BT /F1 10 Tf 12 TL ET
+q
+1 0 0 1 8 95.2 cm
+q
+BT 1 0 0 1 0 3.6 Tm 12.6 TL /F2 9 Tf .894118 .466667 .180392 rg (ZEUS) Tj /F1 9 Tf .12549 .168627 .25098 rg ( ) Tj /F1 8 Tf .32549 .384314 .482353 rg (Fixed mixture) Tj T* ET
+Q
+Q
+q
+1 0 0 1 8 63.8 cm
+q
+BT 1 0 0 1 0 12.8 Tm 10.2 TL /F2 7.6 Tf .32549 .384314 .482353 rg (Network:) Tj /F1 7.6 Tf ( SetActor scorer plus a candidate-attention scorer. The attention branch embeds candidates, applies masked multi-head) Tj T* (self-attention and a feed-forward block. This artifact uses a 42-wide attention embedding with 3 heads; the SetActor branch is 64 wide.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 8 34.4 cm
+q
+BT 1 0 0 1 0 12.8 Tm 10.2 TL /F2 7.6 Tf .32549 .384314 .482353 rg (In plain language:) Tj /F1 7.6 Tf ( A fixed gate of 0.5 averages branch residual scores: half SetActor and half attention. The gate does not change by) Tj T* (state.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 8 5 cm
+q
+BT 1 0 0 1 0 12.8 Tm 10.2 TL /F2 7.6 Tf .32549 .384314 .482353 rg (Evidence and limitation:) Tj /F1 7.6 Tf ( Gate-ablation screen: two training RNGs. Fixed blend minus untrained control averaged +9.8 native return and) Tj T* (minus strict Lancer +12.2. Small descriptive screen with tail sensitivity; not a robust improvement claim.) Tj T* ET
+Q
+Q
+q
+1 J
+1 j
+.894118 .466667 .180392 RG
+.7 w
+n 0 113.8 m 476.2205 113.8 l S
+n 0 0 m 476.2205 0 l S
+n 0 0 m 0 113.8 l S
+n 476.2205 0 m 476.2205 113.8 l S
+4 w
+n 0 0 m 0 113.8 l S
+Q
+Q
+Q
+q
+1 0 0 1 62.69291 516.0622 cm
+Q
+q
+1 0 0 1 59.52756 402.2622 cm
+q
+1 1 1 rg
+n 0 113.8 476.2205 -113.8 re f*
+0 0 0 rg
+BT /F1 10 Tf 12 TL ET
+q
+1 0 0 1 8 95.2 cm
+q
+BT 1 0 0 1 0 3.6 Tm 12.6 TL /F2 9 Tf .443137 .341176 .784314 rg (HERA) Tj /F1 9 Tf .12549 .168627 .25098 rg ( ) Tj /F1 8 Tf .32549 .384314 .482353 rg (Learned state gate) Tj T* ET
+Q
+Q
+q
+1 0 0 1 8 63.8 cm
+q
+BT 1 0 0 1 0 12.8 Tm 10.2 TL /F2 7.6 Tf .32549 .384314 .482353 rg (Network:) Tj /F1 7.6 Tf ( Same SetActor and attention branches, plus pooled context \(feature mean/max, heuristic score mean/spread and candidate) Tj T* (count\) ) Tj /F4 7.6 Tf 10.2 TL (\256) Tj /F1 7.6 Tf 10.2 TL ( Linear 32 + GELU ) Tj /F4 7.6 Tf 10.2 TL (\256) Tj /F1 7.6 Tf 10.2 TL ( sigmoid scalar.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 8 34.4 cm
+q
+BT 1 0 0 1 0 12.8 Tm 10.2 TL /F2 7.6 Tf .32549 .384314 .482353 rg (In plain language:) Tj /F1 7.6 Tf ( A gate near 0 favors SetActor; near 1 favors attention. One scalar mixes branch scores for all candidates in a) Tj T* (decision.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 8 5 cm
+q
+BT 1 0 0 1 0 12.8 Tm 10.2 TL /F2 7.6 Tf .32549 .384314 .482353 rg (Evidence and limitation:) Tj /F1 7.6 Tf ( In that two-seed screen it averaged ) Tj /F4 7.6 Tf 10.2 TL (-) Tj /F1 7.6 Tf 10.2 TL (11.7 vs fixed blend. Gate varied very little within episodes and more by) Tj T* (training seed than Red regime. Situation-specific routing was not demonstrated.) Tj T* ET
+Q
+Q
+q
+1 J
+1 j
+.443137 .341176 .784314 RG
+.7 w
+n 0 113.8 m 476.2205 113.8 l S
+n 0 0 m 476.2205 0 l S
+n 0 0 m 0 113.8 l S
+n 476.2205 0 m 476.2205 113.8 l S
+4 w
+n 0 0 m 0 113.8 l S
+Q
+Q
+Q
+q
+1 0 0 1 62.69291 395.2622 cm
+Q
+q
+1 0 0 1 59.52756 291.6622 cm
+q
+1 1 1 rg
+n 0 103.6 476.2205 -103.6 re f*
+0 0 0 rg
+BT /F1 10 Tf 12 TL ET
+q
+1 0 0 1 8 85 cm
+q
+BT 1 0 0 1 0 3.6 Tm 12.6 TL /F2 9 Tf .098039 .521569 .415686 rg (POSEIDON) Tj /F1 9 Tf .12549 .168627 .25098 rg ( ) Tj /F1 8 Tf .32549 .384314 .482353 rg (SetActor-only arm) Tj T* ET
+Q
+Q
+q
+1 0 0 1 8 63.8 cm
+q
+BT 1 0 0 1 0 2.6 Tm 10.2 TL /F2 7.6 Tf .32549 .384314 .482353 rg (Network:) Tj /F1 7.6 Tf ( The 64-wide SetActor network above, without attention or a gate.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 8 34.4 cm
+q
+BT 1 0 0 1 0 12.8 Tm 10.2 TL /F2 7.6 Tf .32549 .384314 .482353 rg (In plain language:) Tj /F1 7.6 Tf ( Scores candidates with pooled set context and adds a learned correction to the heuristic. Trained with PPO in the) Tj T* (gate-ablation schedule.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 8 5 cm
+q
+BT 1 0 0 1 0 12.8 Tm 10.2 TL /F2 7.6 Tf .32549 .384314 .482353 rg (Evidence and limitation:) Tj /F1 7.6 Tf ( It is the set-only comparison arm, not a declared best policy. The dashboard\222s artifact is a local retrain and is) Tj T* (distinct from the historical v2 SetActor pilot.) Tj T* ET
+Q
+Q
+q
+1 J
+1 j
+.098039 .521569 .415686 RG
+.7 w
+n 0 103.6 m 476.2205 103.6 l S
+n 0 0 m 476.2205 0 l S
+n 0 0 m 0 103.6 l S
+n 476.2205 0 m 476.2205 103.6 l S
+4 w
+n 0 0 m 0 103.6 l S
+Q
+Q
+Q
+ 
+
+endstream
+endobj
+30 0 obj
+<<
+/Contents 31 0 R
+/MediaBox [ 0 0 595.2756 841.8898 ]
+/Resources <<
+/ExtGState <<
+/gRLs0 <<
+/ca 0.09
+>>
+/gRLs1 <<
+/ca 1
+>>
+>>
+/Font 6 0 R
+/ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>>
+/Rotate 0
+/Trans <<
+>>
+/Type /Page
+/Parent 2 0 R
+>>
+endobj
+31 0 obj
+<<
+/Length 4307
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+q
+.839216 .870588 .921569 RG
+n 56.69291 799.3701 m 538.5827 799.3701 l S
+BT /F2 7 Tf 8.4 TL ET
+.32549 .384314 .482353 rg
+BT 1 0 0 1 56.69291 809.2913 Tm (CYBERALLY  /  FRONTEND FIELD GUIDE) Tj T* ET
+.839216 .870588 .921569 RG
+n 56.69291 36.85039 m 538.5827 36.85039 l S
+BT /F1 7 Tf 8.4 TL ET
+.32549 .384314 .482353 rg
+BT 1 0 0 1 56.69291 22.67717 Tm (CAGE4 dashboard tutorial \267 checked 27 October 2026) Tj T* ET
+BT 1 0 0 1 530.7987 22.67717 Tm (11) Tj T* ET
+Q
+q
+1 0 0 1 62.69291 766.1622 cm
+q
+.32549 .384314 .482353 rg
+BT 1 0 0 1 0 2.6 Tm /F1 7.6 Tf 10.2 TL (10 / CANDIDATE ARCHITECTURE) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 738.1622 cm
+q
+.062745 .090196 .164706 rg
+BT 1 0 0 1 0 5 Tm /F2 20 Tf 25 TL (Hades: PPO residual over a heuristic) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 717.5622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 3.6 Tm /F1 9 Tf 12.6 TL (Hades is the Main32 risk + novelty actor. It combines a small MLP with a hand-designed investigation policy.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 709.5622 cm
+Q
+q
+1 0 0 1 62.69291 696.0622 cm
+%PreformattedPara
+.12549 .168627 .25098 rg
+BT 1 0 0 1 36 2.8 Tm /F3 7.7 Tf 10.5 TL (92 host / harness features per candidate) Tj T* (   ) Tj /F4 7.7 Tf 10.5 TL (\256) Tj /F3 7.7 Tf 10.5 TL ( Linear 92) Tj /F4 7.7 Tf 10.5 TL (\256) Tj /F3 7.7 Tf 10.5 TL (64 + ReLU) Tj T* (   ) Tj /F4 7.7 Tf 10.5 TL (\256) Tj /F3 7.7 Tf 10.5 TL ( Linear 64) Tj /F4 7.7 Tf 10.5 TL (\256) Tj /F3 7.7 Tf 10.5 TL (64 + ReLU) Tj T* (   ) Tj /F4 7.7 Tf 10.5 TL (\256) Tj /F3 7.7 Tf 10.5 TL ( Linear 64) Tj /F4 7.7 Tf 10.5 TL (\256) Tj /F3 7.7 Tf 10.5 TL (1: residual score) Tj T* () Tj T* (Heuristic base score + bounded neural correction) Tj T* (   ) Tj /F4 7.7 Tf 10.5 TL (\256) Tj /F3 7.7 Tf 10.5 TL ( masked candidate choice) Tj T* ET
+Q
+q
+1 0 0 1 62.69291 652.2622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 28.8 Tm /F1 9 Tf 12.6 TL (The feature bundle includes Blue evidence/availability/freshness plus a calibrated compromise-risk score and a) Tj T* (separate novelty percentile. The policy retains the Lancer base ordering, validity logic and surrounding) Tj T* (safety/coverage rules; it does not discard the heuristic.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 621.0622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 16.2 Tm /F1 9 Tf 12.6 TL (A separate central value network is used during PPO training to estimate return from pooled Blue-visible context. That) Tj T* (critic is a training aid; the action actor is the candidate MLP.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 599.0622 cm
+q
+.219608 .403922 .839216 rg
+BT 1 0 0 1 0 3 Tm /F2 12 Tf 15 TL (What the name Main32 means) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 542.6622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 41.4 Tm /F1 9 Tf 12.6 TL -0.118216 Tw (The wider experiment compared risk/novelty input arms under a frozen 32-iteration protocol. Across five training RNGs) Tj T* 0 Tw (and reused development episodes, the predeclared risk+novelty arm did not meet the evidence rule for superiority) Tj T* -0.12317 Tw (over both Lancer and a coverage guard. The selectable dashboard entry is the seed-0 pilot actor; a multi-seed mean is) Tj T* 0 Tw (not a guarantee for this individual checkpoint.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 520.6622 cm
+q
+.219608 .403922 .839216 rg
+BT 1 0 0 1 0 3 Tm /F2 12 Tf 15 TL (Reading the ML inputs carefully) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 476.8622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 28.8 Tm /F1 9 Tf 12.6 TL (Risk estimates compromise likelihood from available observations. Novelty ranks how unusual a row is relative to a) Tj T* (benign reference. Neither is a sensor fact, and an improved detector score would not by itself establish better) Tj T* (defensive reward.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 56.69291 433.8622 cm
+q
+.894118 .466667 .180392 rg
+/gRLs0 gs
+n 0 38 481.8898 -38 re f*
+0 0 0 rg
+/gRLs1 gs
+BT /F1 10 Tf 12 TL ET
+q
+1 0 0 1 9 7 cm
+q
+.062745 .090196 .164706 rg
+BT 1 0 0 1 0 15.2 Tm /F2 8.8 Tf 12 TL (Describe Hades as \223PPO learns a bounded adjustment to an investigator using risk and novelty features.\224) Tj T* (Avoid \223the AI detects compromise\224 unless the specific evaluation supports that statement.) Tj T* ET
+Q
+Q
+q
+1 J
+1 j
+.894118 .466667 .180392 RG
+.8 w
+n 0 38 m 481.8898 38 l S
+n 0 0 m 481.8898 0 l S
+n 0 0 m 0 38 l S
+n 481.8898 0 m 481.8898 38 l S
+Q
+Q
+Q
+ 
+
+endstream
+endobj
+32 0 obj
+<<
+/Contents 33 0 R
+/MediaBox [ 0 0 595.2756 841.8898 ]
+/Resources <<
+/ExtGState <<
+/gRLs0 <<
+/ca 0.09
+>>
+/gRLs1 <<
+/ca 1
+>>
+>>
+/Font 6 0 R
+/ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>>
+/Rotate 0
+/Trans <<
+>>
+/Type /Page
+/Parent 2 0 R
+>>
+endobj
+33 0 obj
+<<
+/Length 3861
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+q
+.839216 .870588 .921569 RG
+n 56.69291 799.3701 m 538.5827 799.3701 l S
+BT /F2 7 Tf 8.4 TL ET
+.32549 .384314 .482353 rg
+BT 1 0 0 1 56.69291 809.2913 Tm (CYBERALLY  /  FRONTEND FIELD GUIDE) Tj T* ET
+.839216 .870588 .921569 RG
+n 56.69291 36.85039 m 538.5827 36.85039 l S
+BT /F1 7 Tf 8.4 TL ET
+.32549 .384314 .482353 rg
+BT 1 0 0 1 56.69291 22.67717 Tm (CAGE4 dashboard tutorial \267 checked 27 October 2026) Tj T* ET
+BT 1 0 0 1 530.7987 22.67717 Tm (12) Tj T* ET
+Q
+q
+1 0 0 1 62.69291 766.1622 cm
+q
+.32549 .384314 .482353 rg
+BT 1 0 0 1 0 2.6 Tm /F1 7.6 Tf 10.2 TL (11 / CANDIDATE ARCHITECTURE) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 738.1622 cm
+q
+.062745 .090196 .164706 rg
+BT 1 0 0 1 0 5 Tm /F2 20 Tf 25 TL (Athena: attention behavior cloning) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 717.5622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 3.6 Tm /F1 9 Tf 12.6 TL (Athena learns from example actions, using a recurrent, host-factorized policy network.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 709.5622 cm
+Q
+q
+1 0 0 1 62.69291 696.0622 cm
+%PreformattedPara
+.12549 .168627 .25098 rg
+BT 1 0 0 1 36 2.8 Tm /F3 7.7 Tf 10.5 TL (Observation: 51 host slots + Blue agent identity) Tj T* (   ) Tj /F4 7.7 Tf 10.5 TL (\256) Tj /F3 7.7 Tf 10.5 TL ( input projection + 64-unit GRU \(history\)) Tj T* (Per-host slot ) Tj /F4 7.7 Tf 10.5 TL (\256) Tj /F3 7.7 Tf 10.5 TL ( 32-unit embedding) Tj T* (   ) Tj /F4 7.7 Tf 10.5 TL (\256) Tj /F3 7.7 Tf 10.5 TL ( one Transformer self-attention layer, 4 heads) Tj T* (   ) Tj /F4 7.7 Tf 10.5 TL (\256) Tj /F3 7.7 Tf 10.5 TL ( host score head: 1 score per slot) Tj T* (   ) Tj /F4 7.7 Tf 10.5 TL (\256) Tj /F3 7.7 Tf 10.5 TL ( command head: Analyse / Remove / Restore per slot) Tj T* (   ) Tj /F4 7.7 Tf 10.5 TL (\256) Tj /F3 7.7 Tf 10.5 TL ( global head: Sleep / Monitor) Tj T* (   ) Tj /F4 7.7 Tf 10.5 TL (\256) Tj /F3 7.7 Tf 10.5 TL ( 2 + 51\3273 = 155 action logits) Tj T* ET
+Q
+q
+1 0 0 1 62.69291 664.8622 cm
+q
+BT 1 0 0 1 0 16.2 Tm 12.6 TL /F1 9 Tf .12549 .168627 .25098 rg (The GRU carries a compact memory of prior observations. Cross-slot attention lets hosts compare evidence.) Tj T* (Factorization separates ) Tj /F5 9 Tf (which host?) Tj /F1 9 Tf ( from ) Tj /F5 9 Tf (which command?) Tj /F1 9 Tf (; global actions have their own scores.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 642.8622 cm
+q
+.219608 .403922 .839216 rg
+BT 1 0 0 1 0 3 Tm /F2 12 Tf 15 TL (Training method) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 611.6622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 16.2 Tm /F1 9 Tf 12.6 TL -0.047661 Tw (Behavior cloning is supervised imitation: for each recorded example, training raises the score of the teacher\222s action. It) Tj T* 0 Tw (does not directly optimize reward during cloning. \223Attention\224 means host-slot self-attention, not a language model.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 589.6622 cm
+q
+.219608 .403922 .839216 rg
+BT 1 0 0 1 0 3 Tm /F2 12 Tf 15 TL (Evidence) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 545.8622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 28.8 Tm /F1 9 Tf 12.6 TL (The project\222s attention imitation was teacher-like in a historical evaluation protocol but did not establish a confirmed) Tj T* (improvement. Treat Athena as a learned reference, not a proven best defender. Do not compare its older protocol\222s) Tj T* (scores directly with Main32 or gate-ablation numbers.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 56.69291 502.8622 cm
+q
+.443137 .341176 .784314 rg
+/gRLs0 gs
+n 0 38 481.8898 -38 re f*
+0 0 0 rg
+/gRLs1 gs
+BT /F1 10 Tf 12 TL ET
+q
+1 0 0 1 9 7 cm
+q
+.062745 .090196 .164706 rg
+BT 1 0 0 1 0 15.2 Tm /F2 8.8 Tf 12 TL (Plain explanation: \223Athena copies a heuristic defender\222s decisions and uses attention to compare host) Tj T* (evidence.\224) Tj T* ET
+Q
+Q
+q
+1 J
+1 j
+.443137 .341176 .784314 RG
+.8 w
+n 0 38 m 481.8898 38 l S
+n 0 0 m 481.8898 0 l S
+n 0 0 m 0 38 l S
+n 481.8898 0 m 481.8898 38 l S
+Q
+Q
+Q
+ 
+
+endstream
+endobj
+34 0 obj
+<<
+/Contents 35 0 R
+/MediaBox [ 0 0 595.2756 841.8898 ]
+/Resources <<
+/Font 6 0 R
+/ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>>
+/Rotate 0
+/Trans <<
+>>
+/Type /Page
+/Parent 2 0 R
+>>
+endobj
+35 0 obj
+<<
+/Length 4451
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+q
+.839216 .870588 .921569 RG
+n 56.69291 799.3701 m 538.5827 799.3701 l S
+BT /F2 7 Tf 8.4 TL ET
+.32549 .384314 .482353 rg
+BT 1 0 0 1 56.69291 809.2913 Tm (CYBERALLY  /  FRONTEND FIELD GUIDE) Tj T* ET
+.839216 .870588 .921569 RG
+n 56.69291 36.85039 m 538.5827 36.85039 l S
+BT /F1 7 Tf 8.4 TL ET
+.32549 .384314 .482353 rg
+BT 1 0 0 1 56.69291 22.67717 Tm (CAGE4 dashboard tutorial \267 checked 27 October 2026) Tj T* ET
+BT 1 0 0 1 530.7987 22.67717 Tm (13) Tj T* ET
+Q
+q
+1 0 0 1 62.69291 766.1622 cm
+q
+.32549 .384314 .482353 rg
+BT 1 0 0 1 0 2.6 Tm /F1 7.6 Tf 10.2 TL (12 / CANDIDATE ARCHITECTURES) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 738.1622 cm
+q
+.062745 .090196 .164706 rg
+BT 1 0 0 1 0 5 Tm /F2 20 Tf 25 TL (Apollo and Artemis: offline learning) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 717.5622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 3.6 Tm /F1 9 Tf 12.6 TL (Both start from fixed logged episodes, but they use those logs differently.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 709.5622 cm
+Q
+q
+1 0 0 1 62.69291 687.5622 cm
+q
+.219608 .403922 .839216 rg
+BT 1 0 0 1 0 3 Tm /F2 12 Tf 15 TL (Apollo \227 return-conditioned RvS) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 673.0622 cm
+%PreformattedPara
+.12549 .168627 .25098 rg
+BT 1 0 0 1 36 2.8 Tm /F3 7.7 Tf 10.5 TL (Observation + desired return-to-go scalar) Tj T* (   ) Tj /F4 7.7 Tf 10.5 TL (\256) Tj /F3 7.7 Tf 10.5 TL ( input projection + 64-unit GRU) Tj T* (   ) Tj /F4 7.7 Tf 10.5 TL (\256) Tj /F3 7.7 Tf 10.5 TL ( factorized host / command / global heads) Tj T* (   ) Tj /F4 7.7 Tf 10.5 TL (\256) Tj /F3 7.7 Tf 10.5 TL ( valid-action mask) Tj T* ET
+Q
+q
+1 0 0 1 62.69291 629.2622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 28.8 Tm /F1 9 Tf 12.6 TL (Apollo uses Athena\222s factorized recurrent actor shape, with a desired future-return scalar added to its recurrent input.) Tj T* (It imitates examples associated with returns. A target return conditions the choices; it does not force the episode to) Tj T* (achieve that score.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 598.0622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 16.2 Tm /F1 9 Tf 12.6 TL (Recorded target ) Tj /F4 9 Tf 12.6 TL (-) Tj /F1 9 Tf 12.6 TL (80 screen: near round-robin parity on regression, but the held-out eight-seed block averaged ) Tj /F4 9 Tf 12.6 TL (-) Tj /F1 9 Tf 12.6 TL (94.0) Tj T* (vs round-robin ) Tj /F4 9 Tf 12.6 TL (-) Tj /F1 9 Tf 12.6 TL (85.1 \(paired difference ) Tj /F4 9 Tf 12.6 TL (-) Tj /F1 9 Tf 12.6 TL (8.9\) and had one poor-tail episode. No confirmed improvement.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 576.0622 cm
+q
+.219608 .403922 .839216 rg
+BT 1 0 0 1 0 3 Tm /F2 12 Tf 15 TL (Artemis \227 IQL/offline AWR, alpha 0.5) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 561.5622 cm
+%PreformattedPara
+.12549 .168627 .25098 rg
+BT 1 0 0 1 36 2.8 Tm /F3 7.7 Tf 10.5 TL (Training-only critics: Q and V MLPs) Tj T* (   input ) Tj /F4 7.7 Tf 10.5 TL (\256) Tj /F3 7.7 Tf 10.5 TL ( 256 ReLU ) Tj /F4 7.7 Tf 10.5 TL (\256) Tj /F3 7.7 Tf 10.5 TL ( 256 ReLU ) Tj /F4 7.7 Tf 10.5 TL (\256) Tj /F3 7.7 Tf 10.5 TL ( output) Tj T* (Expectile value fit + reward backup) Tj T* (   ) Tj /F4 7.7 Tf 10.5 TL (\256) Tj /F3 7.7 Tf 10.5 TL ( advantage weights for logged actions) Tj T* (   ) Tj /F4 7.7 Tf 10.5 TL (\256) Tj /F3 7.7 Tf 10.5 TL ( 50% weighted extraction + 50% BC) Tj T* () Tj T* (Saved actor: factorized 64-unit GRU) Tj T* (   host / command / global heads) Tj T* ET
+Q
+q
+1 0 0 1 62.69291 517.7622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 28.8 Tm /F1 9 Tf 12.6 TL (IQL estimates which logged actions are better than expected. Advantage-weighted regression emphasizes those) Tj T* (examples. The 0.5 BC blend preserves ordinary imitation data, since pure weighting can drop routine coverage) Tj T* (actions. The critics help create training weights; the saved actor is the recurrent factorized network.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 473.9622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 28.8 Tm /F1 9 Tf 12.6 TL (An early alpha-0.5 checkpoint scored ) Tj /F4 9 Tf 12.6 TL (-) Tj /F1 9 Tf 12.6 TL (82.0 vs round-robin ) Tj /F4 9 Tf 12.6 TL (-) Tj /F1 9 Tf 12.6 TL (93.5 on an eight-seed regression block, but ) Tj /F4 9 Tf 12.6 TL (-) Tj /F1 9 Tf 12.6 TL (96.0 vs) Tj T* /F4 9 Tf 12.6 TL (-) Tj /F1 9 Tf 12.6 TL (85.1 on held-out seeds. Later audits found limitations in earlier offline data/learner paths. This is a transfer warning,) Tj T* (not proof that IQL always fails or that the selected artifact is a champion.) Tj T* ET
+Q
+Q
+ 
+
+endstream
+endobj
+36 0 obj
+<<
+/Contents 37 0 R
+/MediaBox [ 0 0 595.2756 841.8898 ]
+/Resources <<
+/ExtGState <<
+/gRLs0 <<
+/ca 0.09
+>>
+/gRLs1 <<
+/ca 1
+>>
+>>
+/Font 6 0 R
+/ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>>
+/Rotate 0
+/Trans <<
+>>
+/Type /Page
+/Parent 2 0 R
+>>
+endobj
+37 0 obj
+<<
+/Length 6490
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+q
+.839216 .870588 .921569 RG
+n 56.69291 799.3701 m 538.5827 799.3701 l S
+BT /F2 7 Tf 8.4 TL ET
+.32549 .384314 .482353 rg
+BT 1 0 0 1 56.69291 809.2913 Tm (CYBERALLY  /  FRONTEND FIELD GUIDE) Tj T* ET
+.839216 .870588 .921569 RG
+n 56.69291 36.85039 m 538.5827 36.85039 l S
+BT /F1 7 Tf 8.4 TL ET
+.32549 .384314 .482353 rg
+BT 1 0 0 1 56.69291 22.67717 Tm (CAGE4 dashboard tutorial \267 checked 27 October 2026) Tj T* ET
+BT 1 0 0 1 530.7987 22.67717 Tm (14) Tj T* ET
+Q
+q
+1 0 0 1 62.69291 766.1622 cm
+q
+.32549 .384314 .482353 rg
+BT 1 0 0 1 0 2.6 Tm /F1 7.6 Tf 10.2 TL (13 / COMPARING CANDIDATES) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 738.1622 cm
+q
+.062745 .090196 .164706 rg
+BT 1 0 0 1 0 5 Tm /F2 20 Tf 25 TL (How to use the picker responsibly) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 717.5622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 3.6 Tm /F1 9 Tf 12.6 TL (A saved model is a choice of weights and loader configuration, not a performance guarantee.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 709.5622 cm
+Q
+q
+1 0 0 1 62.69291 537.3622 cm
+q
+.062745 .090196 .164706 rg
+n 0 172.2 538.5827 -17.5 re f*
+1 1 1 rg
+n 0 154.7 538.5827 -27.4 re f*
+.94902 .960784 .984314 rg
+n 0 127.3 538.5827 -17.7 re f*
+1 1 1 rg
+n 0 109.6 538.5827 -27.4 re f*
+.94902 .960784 .984314 rg
+n 0 82.2 538.5827 -27.4 re f*
+1 1 1 rg
+n 0 54.8 538.5827 -27.4 re f*
+.94902 .960784 .984314 rg
+n 0 27.4 538.5827 -27.4 re f*
+0 0 0 rg
+BT /F1 10 Tf 12 TL ET
+q
+1 0 0 1 5 158.7 cm
+q
+1 1 1 rg
+BT 1 0 0 1 0 1.7 Tm /F2 7.8 Tf 9.5 TL (Question) Tj T* ET
+Q
+Q
+q
+1 0 0 1 124.0551 158.7 cm
+q
+1 1 1 rg
+BT 1 0 0 1 0 1.7 Tm /F2 7.8 Tf 9.5 TL (Candidate pair / policy) Tj T* ET
+Q
+Q
+q
+1 0 0 1 245.9449 158.7 cm
+q
+1 1 1 rg
+BT 1 0 0 1 0 1.7 Tm /F2 7.8 Tf 9.5 TL (What it investigates) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 131.3 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 11.9 Tm /F1 7.5 Tf 9.7 TL (What does set pooling) Tj T* (contribute?) Tj T* ET
+Q
+Q
+q
+1 0 0 1 124.0551 141 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Poseidon vs Zeus) Tj T* ET
+Q
+Q
+q
+1 0 0 1 245.9449 141 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Set-only scorer vs fixed equal blend, with matched conditions.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 113.6 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Does adaptive mixing help?) Tj T* ET
+Q
+Q
+q
+1 0 0 1 124.0551 113.6 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Zeus vs Hera) Tj T* ET
+Q
+Q
+q
+1 0 0 1 245.9449 113.6 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Fixed vs state-conditioned gate; inspect the gate, not only return.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 86.2 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 11.9 Tm /F1 7.5 Tf 9.7 TL (Can a heuristic be nudged by) Tj T* (ML features?) Tj T* ET
+Q
+Q
+q
+1 0 0 1 124.0551 95.9 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Hades) Tj T* ET
+Q
+Q
+q
+1 0 0 1 245.9449 95.9 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Residual correction using risk and novelty.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 58.8 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 11.9 Tm /F1 7.5 Tf 9.7 TL (Can a network imitate a) Tj T* (teacher?) Tj T* ET
+Q
+Q
+q
+1 0 0 1 124.0551 68.5 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Athena) Tj T* ET
+Q
+Q
+q
+1 0 0 1 245.9449 68.5 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Supervised imitation with cross-host attention.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 31.4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 11.9 Tm /F1 7.5 Tf 9.7 TL (Can intended return condition) Tj T* (behavior?) Tj T* ET
+Q
+Q
+q
+1 0 0 1 124.0551 41.1 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Apollo) Tj T* ET
+Q
+Q
+q
+1 0 0 1 245.9449 41.1 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Response to a return-conditioning input, not guaranteed achievement.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 11.9 Tm /F1 7.5 Tf 9.7 TL (Can fixed logs improve) Tj T* (decisions?) Tj T* ET
+Q
+Q
+q
+1 0 0 1 124.0551 13.7 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Artemis) Tj T* ET
+Q
+Q
+q
+1 0 0 1 245.9449 13.7 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Value/advantage-weighted offline extraction and coverage trade-offs.) Tj T* ET
+Q
+Q
+q
+1 J
+1 j
+.839216 .870588 .921569 RG
+.35 w
+n 0 172.2 m 538.5827 172.2 l S
+n 0 0 m 538.5827 0 l S
+n 0 0 m 0 172.2 l S
+n 538.5827 0 m 538.5827 172.2 l S
+n 0 154.7 m 538.5827 154.7 l S
+n 0 127.3 m 538.5827 127.3 l S
+n 0 109.6 m 538.5827 109.6 l S
+n 0 82.2 m 538.5827 82.2 l S
+n 0 54.8 m 538.5827 54.8 l S
+n 0 27.4 m 538.5827 27.4 l S
+n 119.0551 0 m 119.0551 172.2 l S
+n 240.9449 0 m 240.9449 172.2 l S
+Q
+Q
+Q
+q
+1 0 0 1 62.69291 515.3622 cm
+q
+.219608 .403922 .839216 rg
+BT 1 0 0 1 0 3 Tm /F2 12 Tf 15 TL (Fair comparison checklist) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 484.9622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 13 15.6 Tm /F1 8.8 Tf 12.2 TL -8 0 Td (\177 For a visual demo, use one Red, seed and horizon for both policies. One episode illustrates behavior; it does not) Tj T* 8 0 Td (establish a winner.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 454.5622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 13 15.6 Tm /F1 8.8 Tf 12.2 TL -8 0 Td (\177 For research claims, use shared evaluation conditions, independent training seeds, held-out episodes,) Tj T* 8 0 Td (source/config/runtime hashes and report variability plus poor tails.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 424.1622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 13 15.6 Tm /F1 8.8 Tf 12.2 TL -8 0 Td (\177 Higher \(less negative\) native return is better only under a comparable scenario, reward and horizon. Do not combine) Tj T* 8 0 Td (results from different Red agents or old/new metric protocols.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 405.9622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 13 3.4 Tm /F1 8.8 Tf 12.2 TL -8 0 Td (\177 The interface does not rank the seven or designate a best model. Their nicknames are convenient UI labels.) Tj T* 8 0 Td ET
+Q
+Q
+q
+1 0 0 1 56.69291 376.9622 cm
+q
+.847059 .231373 .329412 rg
+/gRLs0 gs
+n 0 26 481.8898 -26 re f*
+0 0 0 rg
+/gRLs1 gs
+BT /F1 10 Tf 12 TL ET
+q
+1 0 0 1 9 7 cm
+q
+.062745 .090196 .164706 rg
+BT 1 0 0 1 0 3.2 Tm /F2 8.8 Tf 12 TL (All seven are experimental candidates. Only a matched, documented evaluation supports a performance claim.) Tj T* ET
+Q
+Q
+q
+1 J
+1 j
+.847059 .231373 .329412 RG
+.8 w
+n 0 26 m 481.8898 26 l S
+n 0 0 m 481.8898 0 l S
+n 0 0 m 0 26 l S
+n 481.8898 0 m 481.8898 26 l S
+Q
+Q
+Q
+ 
+
+endstream
+endobj
+38 0 obj
+<<
+/Contents 39 0 R
+/MediaBox [ 0 0 595.2756 841.8898 ]
+/Resources <<
+/Font 6 0 R
+/ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>>
+/Rotate 0
+/Trans <<
+>>
+/Type /Page
+/Parent 2 0 R
+>>
+endobj
+39 0 obj
+<<
+/Length 7589
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+q
+.839216 .870588 .921569 RG
+n 56.69291 799.3701 m 538.5827 799.3701 l S
+BT /F2 7 Tf 8.4 TL ET
+.32549 .384314 .482353 rg
+BT 1 0 0 1 56.69291 809.2913 Tm (CYBERALLY  /  FRONTEND FIELD GUIDE) Tj T* ET
+.839216 .870588 .921569 RG
+n 56.69291 36.85039 m 538.5827 36.85039 l S
+BT /F1 7 Tf 8.4 TL ET
+.32549 .384314 .482353 rg
+BT 1 0 0 1 56.69291 22.67717 Tm (CAGE4 dashboard tutorial \267 checked 27 October 2026) Tj T* ET
+BT 1 0 0 1 530.7987 22.67717 Tm (15) Tj T* ET
+Q
+q
+1 0 0 1 62.69291 766.1622 cm
+q
+.32549 .384314 .482353 rg
+BT 1 0 0 1 0 2.6 Tm /F1 7.6 Tf 10.2 TL (14 / TROUBLESHOOTING AND PRESENTER NOTES) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 738.1622 cm
+q
+.062745 .090196 .164706 rg
+BT 1 0 0 1 0 5 Tm /F2 20 Tf 25 TL (If something does not appear) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 717.5622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 3.6 Tm /F1 9 Tf 12.6 TL (Check the dashboard status and backend terminal before changing model files.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 709.5622 cm
+Q
+q
+1 0 0 1 62.69291 539.0622 cm
+q
+.062745 .090196 .164706 rg
+n 0 170.5 476.2205 -17.5 re f*
+1 1 1 rg
+n 0 153 476.2205 -27.4 re f*
+.94902 .960784 .984314 rg
+n 0 125.6 476.2205 -27.4 re f*
+1 1 1 rg
+n 0 98.2 476.2205 -27.4 re f*
+.94902 .960784 .984314 rg
+n 0 70.8 476.2205 -17.7 re f*
+1 1 1 rg
+n 0 53.1 476.2205 -17.7 re f*
+.94902 .960784 .984314 rg
+n 0 35.4 476.2205 -17.7 re f*
+1 1 1 rg
+n 0 17.7 476.2205 -17.7 re f*
+0 0 0 rg
+BT /F1 10 Tf 12 TL ET
+q
+1 0 0 1 5 157 cm
+q
+1 1 1 rg
+BT 1 0 0 1 0 1.7 Tm /F2 7.8 Tf 9.5 TL (Symptom) Tj T* ET
+Q
+Q
+q
+1 0 0 1 143.8976 157 cm
+q
+1 1 1 rg
+BT 1 0 0 1 0 1.7 Tm /F2 7.8 Tf 9.5 TL (Likely cause / next step) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 129.6 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 11.9 Tm /F1 7.5 Tf 9.7 TL (API unavailable / \223could not load) Tj T* (CAGE4\224) Tj T* ET
+Q
+Q
+q
+1 0 0 1 143.8976 129.6 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 11.9 Tm /F1 7.5 Tf 9.7 TL (Backend is not running, crashed, or browser has wrong address. Start Python server from repo) Tj T* (root and leave terminal open.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 111.9 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Model catalog empty) Tj T* ET
+Q
+Q
+q
+1 0 0 1 143.8976 102.2 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 11.9 Tm /F1 7.5 Tf 9.7 TL (Backend Python may lack PyTorch/scorer dependencies. Baselines remain usable. Use the same) Tj T* (interpreter for install and server.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 84.5 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (No module named sklearn._loss) Tj T* ET
+Q
+Q
+q
+1 0 0 1 143.8976 74.8 cm
+q
+BT 1 0 0 1 0 11.9 Tm 9.7 TL /F1 7.5 Tf .12549 .168627 .25098 rg (scikit-learn is incomplete or installed in another Python. Install) Tj T* /F3 7.5 Tf (blue/harness/requirements.txt) Tj /F1 7.5 Tf ( using backend Python; version pinned 1.7.2.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 57.1 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Frontend build missing) Tj T* ET
+Q
+Q
+q
+1 0 0 1 143.8976 57.1 cm
+q
+BT 1 0 0 1 0 2.2 Tm 9.7 TL /F1 7.5 Tf .12549 .168627 .25098 rg (From frontend folder run ) Tj /F3 7.5 Tf (npm ci) Tj /F1 7.5 Tf (, then ) Tj /F3 7.5 Tf (npm run build) Tj /F1 7.5 Tf (; restart server.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 39.4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Red toggle on but no ring) Tj T* ET
+Q
+Q
+q
+1 0 0 1 143.8976 39.4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Wait for retained Red trace with a matching host target; inspect host popup\222s Red activity row.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 21.7 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Resume unavailable) Tj T* ET
+Q
+Q
+q
+1 0 0 1 143.8976 21.7 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Only running/paused episodes resume. Completed/stopped runs need a new launch.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Pulled code but no browser request) Tj T* ET
+Q
+Q
+q
+1 0 0 1 143.8976 4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Git does not start a server. Run the Python backend on that laptop and browse its localhost URL.) Tj T* ET
+Q
+Q
+q
+1 J
+1 j
+.839216 .870588 .921569 RG
+.35 w
+n 0 170.5 m 476.2205 170.5 l S
+n 0 0 m 476.2205 0 l S
+n 0 0 m 0 170.5 l S
+n 476.2205 0 m 476.2205 170.5 l S
+n 0 153 m 476.2205 153 l S
+n 0 125.6 m 476.2205 125.6 l S
+n 0 98.2 m 476.2205 98.2 l S
+n 0 70.8 m 476.2205 70.8 l S
+n 0 53.1 m 476.2205 53.1 l S
+n 0 35.4 m 476.2205 35.4 l S
+n 0 17.7 m 476.2205 17.7 l S
+n 138.8976 0 m 138.8976 170.5 l S
+Q
+Q
+Q
+q
+1 0 0 1 62.69291 517.0622 cm
+q
+.219608 .403922 .839216 rg
+BT 1 0 0 1 0 3 Tm /F2 12 Tf 15 TL (Useful vocabulary) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 407.0622 cm
+q
+.062745 .090196 .164706 rg
+n 0 106 476.2205 -17.5 re f*
+1 1 1 rg
+n 0 88.5 476.2205 -17.7 re f*
+.94902 .960784 .984314 rg
+n 0 70.8 476.2205 -17.7 re f*
+1 1 1 rg
+n 0 53.1 476.2205 -17.7 re f*
+.94902 .960784 .984314 rg
+n 0 35.4 476.2205 -17.7 re f*
+1 1 1 rg
+n 0 17.7 476.2205 -17.7 re f*
+0 0 0 rg
+BT /F1 10 Tf 12 TL ET
+q
+1 0 0 1 5 92.5 cm
+q
+1 1 1 rg
+BT 1 0 0 1 0 1.7 Tm /F2 7.8 Tf 9.5 TL (Term) Tj T* ET
+Q
+Q
+q
+1 0 0 1 104.2126 92.5 cm
+q
+1 1 1 rg
+BT 1 0 0 1 0 1.7 Tm /F2 7.8 Tf 9.5 TL (Meaning) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 74.8 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Episode / tick) Tj T* ET
+Q
+Q
+q
+1 0 0 1 104.2126 74.8 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (One seeded run / one step in its shared simulated world.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 57.1 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Evidence) Tj T* ET
+Q
+Q
+q
+1 0 0 1 104.2126 57.1 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Information Blue actually observed or retained about a host.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 39.4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Evaluation label) Tj T* ET
+Q
+Q
+q
+1 0 0 1 104.2126 39.4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Privileged simulator fact used to measure performance.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 21.7 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Checkpoint / actor) Tj T* ET
+Q
+Q
+q
+1 0 0 1 104.2126 21.7 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Saved neural-network weights and settings that load them.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Held-out) Tj T* ET
+Q
+Q
+q
+1 0 0 1 104.2126 4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Evaluation data kept separate from model training/selection.) Tj T* ET
+Q
+Q
+q
+1 J
+1 j
+.839216 .870588 .921569 RG
+.35 w
+n 0 106 m 476.2205 106 l S
+n 0 0 m 476.2205 0 l S
+n 0 0 m 0 106 l S
+n 476.2205 0 m 476.2205 106 l S
+n 0 88.5 m 476.2205 88.5 l S
+n 0 70.8 m 476.2205 70.8 l S
+n 0 53.1 m 476.2205 53.1 l S
+n 0 35.4 m 476.2205 35.4 l S
+n 0 17.7 m 476.2205 17.7 l S
+n 99.2126 0 m 99.2126 106 l S
+Q
+Q
+Q
+q
+1 0 0 1 62.69291 385.0622 cm
+q
+.219608 .403922 .839216 rg
+BT 1 0 0 1 0 3 Tm /F2 12 Tf 15 TL (Presenter\222s short summary) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 328.6622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 41.4 Tm /F1 9 Tf 12.6 TL (\223Cyberally is a browser dashboard for a local CAGE4 simulation. We choose simulated Red and Blue policies, then) Tj T* (inspect the network map, actions, Blue evidence, penalties and logs. The seven model names represent different) Tj T* (research ideas, not a ranking. They must be evaluated under the same conditions. Nothing shown is a live attack on a) Tj T* (real network.\224) Tj T* ET
+Q
+Q
+ 
+
+endstream
+endobj
+40 0 obj
+<<
+/Contents 41 0 R
+/MediaBox [ 0 0 595.2756 841.8898 ]
+/Resources <<
+/Font 6 0 R
+/ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>>
+/Rotate 0
+/Trans <<
+>>
+/Type /Page
+/Parent 2 0 R
+>>
+endobj
+41 0 obj
+<<
+/Length 5344
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+q
+.839216 .870588 .921569 RG
+n 56.69291 799.3701 m 538.5827 799.3701 l S
+BT /F2 7 Tf 8.4 TL ET
+.32549 .384314 .482353 rg
+BT 1 0 0 1 56.69291 809.2913 Tm (CYBERALLY  /  FRONTEND FIELD GUIDE) Tj T* ET
+.839216 .870588 .921569 RG
+n 56.69291 36.85039 m 538.5827 36.85039 l S
+BT /F1 7 Tf 8.4 TL ET
+.32549 .384314 .482353 rg
+BT 1 0 0 1 56.69291 22.67717 Tm (CAGE4 dashboard tutorial \267 checked 27 October 2026) Tj T* ET
+BT 1 0 0 1 530.7987 22.67717 Tm (16) Tj T* ET
+Q
+q
+1 0 0 1 62.69291 766.1622 cm
+q
+.32549 .384314 .482353 rg
+BT 1 0 0 1 0 2.6 Tm /F1 7.6 Tf 10.2 TL (APPENDIX / SOURCE MAP) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 738.1622 cm
+q
+.062745 .090196 .164706 rg
+BT 1 0 0 1 0 5 Tm /F2 20 Tf 25 TL (Where the descriptions come from) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 717.5622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 3.6 Tm /F1 9 Tf 12.6 TL (Use these repository files to update the guide when the interface or experiments change.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 709.5622 cm
+Q
+q
+1 0 0 1 62.69291 540.7622 cm
+q
+.062745 .090196 .164706 rg
+n 0 168.8 476.2205 -17.5 re f*
+1 1 1 rg
+n 0 151.3 476.2205 -17.7 re f*
+.94902 .960784 .984314 rg
+n 0 133.6 476.2205 -17.7 re f*
+1 1 1 rg
+n 0 115.9 476.2205 -17.7 re f*
+.94902 .960784 .984314 rg
+n 0 98.2 476.2205 -17.7 re f*
+1 1 1 rg
+n 0 80.5 476.2205 -17.7 re f*
+.94902 .960784 .984314 rg
+n 0 62.8 476.2205 -17.7 re f*
+1 1 1 rg
+n 0 45.1 476.2205 -17.7 re f*
+.94902 .960784 .984314 rg
+n 0 27.4 476.2205 -27.4 re f*
+0 0 0 rg
+BT /F1 10 Tf 12 TL ET
+q
+1 0 0 1 5 155.3 cm
+q
+1 1 1 rg
+BT 1 0 0 1 0 1.7 Tm /F2 7.8 Tf 9.5 TL (Topic) Tj T* ET
+Q
+Q
+q
+1 0 0 1 160.9055 155.3 cm
+q
+1 1 1 rg
+BT 1 0 0 1 0 1.7 Tm /F2 7.8 Tf 9.5 TL (Files checked) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 137.6 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Routes and Home) Tj T* ET
+Q
+Q
+q
+1 0 0 1 160.9055 137.6 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (frontend/src/App.jsx; frontend/src/components/HomeView.jsx) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 119.9 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Configuration and nicknames) Tj T* ET
+Q
+Q
+q
+1 0 0 1 160.9055 119.9 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (frontend/src/components/ConfigView.jsx; blue/model_catalog.py) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 102.2 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Live controls, traces, chart) Tj T* ET
+Q
+Q
+q
+1 0 0 1 160.9055 102.2 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (frontend/src/components/DashboardView.jsx; RewardChart.jsx) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 84.5 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Topology, hover, animation) Tj T* ET
+Q
+Q
+q
+1 0 0 1 160.9055 84.5 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (frontend/src/components/Topology.jsx; frontend/src/index.css) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 66.8 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Logs and analyst details) Tj T* ET
+Q
+Q
+q
+1 0 0 1 160.9055 66.8 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (frontend/src/components/LogsTable.jsx; AnalystView.jsx) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 49.1 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (SetActor / attention / gate) Tj T* ET
+Q
+Q
+q
+1 0 0 1 160.9055 49.1 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (blue/harness/redesign.py; attention_actor.py; routed_hybrid_actor.py) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 31.4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Factorized actor / offline learning) Tj T* ET
+Q
+Q
+q
+1 0 0 1 160.9055 31.4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (blue/policies/factorized.py; blue/training/bc.py, rvs.py, iql.py) Tj T* ET
+Q
+Q
+q
+1 0 0 1 5 13.7 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 2.2 Tm /F1 7.5 Tf 9.7 TL (Scope and evidence caveats) Tj T* ET
+Q
+Q
+q
+1 0 0 1 160.9055 4 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 11.9 Tm /F1 7.5 Tf 9.7 TL (README.md; docs/current-state.md; docs/status/blue-session.md;) Tj T* (docs/research/blue-rl-feasibility-audit-20261003.md) Tj T* ET
+Q
+Q
+q
+1 J
+1 j
+.839216 .870588 .921569 RG
+.35 w
+n 0 168.8 m 476.2205 168.8 l S
+n 0 0 m 476.2205 0 l S
+n 0 0 m 0 168.8 l S
+n 476.2205 0 m 476.2205 168.8 l S
+n 0 151.3 m 476.2205 151.3 l S
+n 0 133.6 m 476.2205 133.6 l S
+n 0 115.9 m 476.2205 115.9 l S
+n 0 98.2 m 476.2205 98.2 l S
+n 0 80.5 m 476.2205 80.5 l S
+n 0 62.8 m 476.2205 62.8 l S
+n 0 45.1 m 476.2205 45.1 l S
+n 0 27.4 m 476.2205 27.4 l S
+n 155.9055 0 m 155.9055 168.8 l S
+Q
+Q
+Q
+q
+1 0 0 1 62.69291 530.7622 cm
+Q
+q
+1 0 0 1 62.69291 508.7622 cm
+q
+.219608 .403922 .839216 rg
+BT 1 0 0 1 0 3 Tm /F2 12 Tf 15 TL (Guide version 1.0 \267 27 October 2026) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 464.9622 cm
+q
+.12549 .168627 .25098 rg
+BT 1 0 0 1 0 28.8 Tm /F1 9 Tf 12.6 TL (The descriptions reflect checked frontend code, model catalog metadata, network implementations and experiment) Tj T* (records in this checkout. The Windows instructions assume a compatible project Python environment is already) Tj T* (available; creation of a fresh Windows CAGE4/PyTorch environment is not fully covered by the frontend commands.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 62.69291 448.7622 cm
+q
+.32549 .384314 .482353 rg
+BT 1 0 0 1 0 2.6 Tm /F1 7.6 Tf 10.2 TL (End of tutorial.) Tj T* ET
+Q
+Q
+ 
+
+endstream
+endobj
+xref
+0 42
+0000000000 65535 f 
+0000000015 00000 n 
+0000000190 00000 n 
+0000000355 00000 n 
+0000000404 00000 n 
+0000000661 00000 n 
+0000003153 00000 n 
+0000003226 00000 n 
+0000003333 00000 n 
+0000003445 00000 n 
+0000003550 00000 n 
+0000003628 00000 n 
+0000003744 00000 n 
+0000004003 00000 n 
+0000008541 00000 n 
+0000008800 00000 n 
+0000013312 00000 n 
+0000013571 00000 n 
+0000019013 00000 n 
+0000019272 00000 n 
+0000024879 00000 n 
+0000025080 00000 n 
+0000030481 00000 n 
+0000030740 00000 n 
+0000035794 00000 n 
+0000035995 00000 n 
+0000043904 00000 n 
+0000044163 00000 n 
+0000048536 00000 n 
+0000048737 00000 n 
+0000055520 00000 n 
+0000055779 00000 n 
+0000060139 00000 n 
+0000060398 00000 n 
+0000064312 00000 n 
+0000064513 00000 n 
+0000069017 00000 n 
+0000069276 00000 n 
+0000075819 00000 n 
+0000076020 00000 n 
+0000083662 00000 n 
+0000083863 00000 n 
+trailer
+<<
+/Size 42
+/Root 3 0 R
+/Info 1 0 R
+>>
+startxref
+89260
+%%EOF

@@ -152,7 +152,8 @@ class CC4MARLEnv:
                  reward_scalarisation="sum", per_agent_bounds=False,
                  seed_cycle=None, temporal_features=(),
                  include_root_session=True, shaping=None,
-                 red_agent="discovery", red_agent_class=None):
+                 red_agent="discovery", red_agent_class=None,
+                 scenario_generator_class=None):
         if not isinstance(max_hosts, int) or max_hosts < 1:
             raise ValueError("max_hosts must be a positive integer")
         if not isinstance(steps, int) or steps < 3:
@@ -171,6 +172,20 @@ class CC4MARLEnv:
         if red_agent_class is None and red_agent not in RED_AGENTS:
             raise ValueError(f"unknown red_agent {red_agent!r}; known: "
                              f"{sorted(RED_AGENTS)}")
+        # G0-min hook (Phase 2 prep): an ESG subclass fixes the scenario
+        # config axis (e.g. MIN=MAX host counts) without touching the
+        # pristine simulator. Default None = upstream generator, bit-exact
+        # theta0. Bounds in check_subnet_capacity still apply: a subclass
+        # realizing >10 users or >6 servers per subnet raises at reset.
+        if scenario_generator_class is None:
+            scenario_generator_class = EnterpriseScenarioGenerator
+        elif not (isinstance(scenario_generator_class, type)
+                  and issubclass(scenario_generator_class,
+                                 EnterpriseScenarioGenerator)):
+            raise TypeError(
+                "scenario_generator_class must be an "
+                "EnterpriseScenarioGenerator subclass")
+        self.scenario_generator_class = scenario_generator_class
         self.red_agent = red_agent
         if per_agent_bounds and max_hosts != DEFAULT_MAX_HOSTS:
             raise ValueError("explicit max_hosts is incompatible with "
@@ -228,7 +243,7 @@ class CC4MARLEnv:
         self.episode_limit = steps
         self.n_actions = max(self.n_actions_per_agent)
         self.obs_size = max(self.obs_size_per_agent)
-        sg = EnterpriseScenarioGenerator(blue_agent_class=SleepAgent,
+        sg = self.scenario_generator_class(blue_agent_class=SleepAgent,
             green_agent_class=EnterpriseGreenAgent,
             red_agent_class=red_agent_class or RED_AGENTS[self.red_agent],
             steps=steps)
@@ -384,6 +399,7 @@ class CC4MARLEnv:
                 "include_root_session": self.include_root_session,
                 "shaping": dict(self.shaping) if self.shaping else None,
                 "red_agent": self.red_agent,
+                "scenario_generator": self.scenario_generator_class.__name__,
                 "wrapper_version": WRAPPER_VERSION}
 
     def _consume(self, agent, data):
@@ -540,7 +556,8 @@ class CC4BlueWrapper:
     def __init__(self, seed=7629, blue_id="blue_agent_0",
                  max_hosts=DEFAULT_MAX_HOSTS, steps=400, mask_mode="validity",
                  per_agent_bounds=False, seed_cycle=None, temporal_features=(),
-                 include_root_session=True, shaping=None):
+                 include_root_session=True, shaping=None,
+                 scenario_generator_class=None):
         if blue_id not in BLUE_AGENTS:
             raise ValueError("Unknown Blue agent")
         self.blue_id = blue_id
@@ -550,7 +567,8 @@ class CC4BlueWrapper:
                                  seed_cycle=seed_cycle,
                                  temporal_features=temporal_features,
                                  include_root_session=include_root_session,
-                                 shaping=shaping)
+                                 shaping=shaping,
+                                 scenario_generator_class=scenario_generator_class)
         self.cyborg = self._joint.cyborg
         self.env = self._joint.env
         self.max_hosts = self._joint.max_hosts_per_agent[self._agent_id]

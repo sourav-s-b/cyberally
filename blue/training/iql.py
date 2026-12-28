@@ -298,7 +298,7 @@ def main():
     w_seq = th.cat([w_seq, pad], dim=1)  # last tick has no transition
     n_seqs = seq_obs.shape[0]
     args = SN(hidden_dim=cli.hidden_dim, n_actions=n_actions, use_rnn=True,
-              n_agents=n_agents, attn_layers=0)
+              n_agents=n_agents, attn_layers=0, bilinear_history=0)
     policy = factorized.FactorizedRNNAgent(obs_dim, args)
     opt_p = th.optim.Adam(policy.parameters(), lr=1e-3)
     order = np.arange(n_seqs)

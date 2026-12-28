@@ -69,7 +69,7 @@ def test_llm_red_state_reports_budget_and_model():
         "requests": 2,
         "budget": 12,
         "usage": {"prompt_eval_count": 10, "eval_count": 3},
-        "planner_interval": 12,
+        "planner_interval": 20,
         "max_plans_per_agent": 2,
     }
 

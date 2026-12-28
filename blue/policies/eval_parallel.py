@@ -268,6 +268,8 @@ def main():
                     help="RvS conditioning target (rvs_ckpt only, proposal 14)")
     ap.add_argument("--attn-layers", type=int, default=0,
                     help="cross-slot attention layers of the ckpt's head")
+    ap.add_argument("--bilinear-history", type=int, default=0, choices=(0, 1),
+                    help="bilinear slot x history term of the ckpt's head (F2)")
     ap.add_argument("--reset-interval", type=int, default=0,
                     help="zero carried GRU hidden every K per-agent steps "
                          "(V6 drift ablation; 1 = memoryless; ckpt policies "
@@ -299,6 +301,7 @@ def main():
         for p in ckpt_policies:
             policy_kwargs[p] = {"ckpt_dir": cli.mappo_ckpt,
                                 "attn_layers": cli.attn_layers,
+                                "bilinear_history": cli.bilinear_history,
                                 "reset_interval": cli.reset_interval}
             if p == "rvs_ckpt":
                 policy_kwargs[p]["target_return"] = cli.target_return

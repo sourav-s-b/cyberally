@@ -13,7 +13,7 @@ execution, never instantiate DiscoveryFSRed. No privileged labels enter actors.
     """
     def __init__(self, *, llm_config=None, planner_config=None, client=None, **kwargs):
         config = LLMConfig(**(llm_config or {"model": "llama3.1:8b", "timeout_seconds": 60,
-                                           "max_requests": 72}))
+                                           "max_requests": 36}))
         planning = PlannerConfig(**(planner_config or {}))
         if "red_agent" in kwargs or "red_agent_class" in kwargs:
             raise ValueError("CC4LLMEnv selects LLM Red; use base wrapper for baseline comparisons")

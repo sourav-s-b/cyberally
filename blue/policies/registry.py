@@ -59,7 +59,7 @@ def needs_torch(name):
 
 
 def _build_ckpt(name, ckpt_dir, hidden_dim=64, steps=400, attn_layers=0,
-                **env_kwargs):
+                bilinear_history=0, **env_kwargs):
     """Greedy MAPPO-checkpoint policy; probe env sizes geometry from flags."""
     import blue.core.wrapper as wrapper
     if name == "rvs_ckpt":
@@ -70,7 +70,8 @@ def _build_ckpt(name, ckpt_dir, hidden_dim=64, steps=400, attn_layers=0,
         return RvSCheckpointPolicy(ckpt_dir, target_return=target,
                                    hidden_dim=hidden_dim, env_info=env_info,
                                    agent_type=_CKPT_AGENT[name],
-                                   attn_layers=attn_layers)
+                                   attn_layers=attn_layers,
+                                   bilinear_history=bilinear_history)
     from blue.policies.eval_mappo import GreedyCheckpointPolicy
     reset_interval = env_kwargs.pop("reset_interval", 0)
     probe = wrapper.CC4MARLEnv(steps=steps, **env_kwargs)
@@ -79,6 +80,7 @@ def _build_ckpt(name, ckpt_dir, hidden_dim=64, steps=400, attn_layers=0,
                                    env_info=env_info,
                                    agent_type=_CKPT_AGENT[name],
                                    attn_layers=attn_layers,
+                                   bilinear_history=bilinear_history,
                                    reset_interval=reset_interval)
 
 

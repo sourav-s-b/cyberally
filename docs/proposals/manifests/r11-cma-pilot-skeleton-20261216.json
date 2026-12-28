@@ -1,0 +1,80 @@
+{
+  "run_id": "r11-cma-pilot-skeleton-20261216",
+  "status": "SKELETON (not frozen; no run launched, no seeds requested-granted). Freeze rule: freeze only after (a) Esther's seed-ledger reconciliation assigns blocks, (b) Gen-0 verdict recorded, (c) source shas + git commit recorded before the first pilot rollout. Nothing may change after freeze except by a new run_id.",
+  "family": "R11 structured-genome evolution of the Lancer/guard heuristic (CMA-ES pilot, racing gated by Gen-0)",
+  "task_source": "docs/plans/updated-task-list-20261216.md Phase 2 (R11 Gen-0 + R11 CMA pilot); wave 6 L6/L1 and wave 3 X6 in docs/research/layer1-wave{3-doubts,6-workarounds}-20261216.md",
+  "hypothesis": {
+    "H1": "A CMA-evolved Lancer genome beats (a) equal-compute random search over the same genome space AND (b) the frozen deployed guard (LancerValues defaults + max_age=80), each on fresh untouched confirm seeds, paired CRN. Nomination to confirm requires a fresh-block paired margin >= 40 native return points vs the incumbent (delta=10 is not purchasable at feasible n; MDE printed with every effect).",
+    "H0": "No evolved genome clears the nomination bar, or clears it on screen blocks only and fails on confirm. Recorded as an honest null; Stage-2 (LLM code mutations) stays gated off."
+  },
+  "genome_prereg": {
+    "dims": [
+      {"name": "init", "constructor": "LancerValues.init", "reference_guard": 1.0, "proposed_range": [0.1, 10.0], "scale": "log"},
+      {"name": "touch_decay", "constructor": "LancerValues.touch_decay", "reference_guard": 0.5, "proposed_range": [0.05, 1.0], "scale": "logit-ish (bounded)"},
+      {"name": "detect_boost", "constructor": "LancerValues.detect_boost", "reference_guard": 2.0, "proposed_range": [0.0, 20.0], "scale": "log1p"},
+      {"name": "novelty_boost", "constructor": "LancerValues.novelty_boost", "reference_guard": 1.0, "proposed_range": [0.0, 10.0], "scale": "log1p"},
+      {"name": "suspicious_bonus", "constructor": "LancerValues.suspicious_bonus", "reference_guard": 2.0, "proposed_range": [0.0, 20.0], "scale": "log1p"},
+      {"name": "fruitless_decay", "constructor": "LancerValues.fruitless_decay", "reference_guard": 0.5, "proposed_range": [0.05, 1.0], "scale": "logit-ish (bounded); note hybrid.py LancerPriority default is 1.0 (F4)"},
+      {"name": "max_age", "constructor": "OrderedPolicy.max_age", "reference_guard": 80.0, "proposed_range": [16.0, 400.0], "scale": "log"}
+    ],
+    "note": "All 7 dims are existing constructor args (no new policy code). Ranges/scales are PROPOSED at skeleton stage and frozen after Gen-0; reference point is the deployed guard arm (blue/training/log_transitions.py build_arm). Policy class untouched by evolution (structured params only; sandboxed code mutation is Stage-2, gated on this pilot passing)."
+  },
+  "gen0_calibration_prereg": {
+    "purpose": "Measure whether the racing ladder's correlations justify multifidelity screening (wave 3 X6 kill switch). Calibration only: dev-seed reuse, 0 new ledger seeds, no claim licensed.",
+    "design": "12 calibration genomes (reference guard + 11 fixed perturbations spanning the genome space, exact list frozen before running) x {200,400} steps x {discovery,finite} x 8 dev seeds = 384 episodes (~288 full-fidelity-equivalent). 100-step rung excluded (first reward ~step 135: pure noise, crash-smoke only).",
+    "metrics": [
+      "Spearman rho(rung ranks at 200 steps, ranks at 400 steps) pooled and per regime",
+      "Spearman rho(discovery ranks, finite ranks) at 400 steps",
+      "CRN pairing correlation rho on paired per-seed returns (drop pairing if <= 0.05)"
+    ],
+    "kill_rules": [
+      "rho(200,400) < 0.5 (or lower CI < 0.2): abandon racing ladder; pilot runs full-fidelity only, budget re-costed at freeze",
+      "rho in [0.5, 0.7]: drop the 200-step rung (elimination-only at most, generous delta, never ranking)",
+      "rho(Disc,Finite) < 0.5: fitness must remain regime-balanced macro-mean; no single-regime screening in any rung"
+    ]
+  },
+  "pilot_prereg": {
+    "arms": {
+      "treatment": "CMA-ES over the 7-dim genome, pop 12 x 5 generations, racing per Gen-0 verdict (CI-based elimination vs rung incumbent, never raw-rank halving, if ladder survives)",
+      "control_equal_compute": "random search, same episode budget, same blocks/seeds, samples from the same genome distribution",
+      "incumbent_reference": "frozen deployed guard (reference point above), re-measured on every block (never a carried-over number)"
+    },
+    "fitness": "mean native return per regime, macro-averaged (equal regime weight); per-regime means always reported alongside. Same seed block for all candidates within a generation (CRN pairing as Gen-0 permits).",
+    "seed_blocks": "rotating fresh 8-seed blocks per generation (distinct from confirm); elites re-evaluated on fresh blocks before any nomination (screen numbers are selection-biased and labelled BIASED); sealed confirm block opened once, single-use, <=3 nominated genomes",
+    "budget": "~1150 episodes pilot + 192 confirm episodes; 88 distinct seeds REQUESTED (not granted; Esther assigns blocks at freeze after ledger reconciliation). Nomination bar: fresh-block paired margin >= +40 vs incumbent AND vs random-search champion at equal compute.",
+    "config_axis": "If G0-min (Phase 2, 320 eps) kills (top-1 flip / rho<0.8 / swing>25%), fitness blocks must randomize ESG host-count cells via scenario_generator_class and this skeleton must be re-frozen with CB-TRAIN-style randomization before launch."
+  },
+  "seed_allocation_prereg": {
+    "status": "REQUESTED, NOT GRANTED. Esther owns the ledger (conflicting docs: 7809-8200 granted 2026-10-05, 8401+ 'do not touch', OP3 prereg 8433-8500). No pilot seed may be drawn until one authoritative block map is committed (Phase 0).",
+    "ask": "88 distinct seeds: screen/dev blocks (rotating, reusable across generations only as calibration) + one sealed confirm block (single-use). Gen-0 uses 0 new seeds (dev reuse).",
+    "confirm_rule": "confirm block opened only past the pre-registered nomination bar; opened confirm numbers are the only claimable numbers; a failed confirm closes the block (no re-open, no retune-on-confirm)."
+  },
+  "gates_prereg": {
+    "G_gen0": "Gen-0 kill/keep rules above, recorded before pilot freeze",
+    "G_nominate": "fresh-block margin >= +40 paired points vs incumbent and vs equal-compute random champion, MDE printed",
+    "G_confirm": "confirm paired lower CI > 0 vs incumbent (OBF/e-value sequential rule per F5 protocol when Esther publishes it); otherwise honest null recorded"
+  },
+  "stop_rules_prereg": [
+    "Gen-0 kill => ladder abandoned (full-fidelity re-cost) or pilot abandoned if re-cost exceeds the agreed envelope",
+    "CMA not beating equal-compute random after 5 generations => champion is random-search's; report as 'evolution adds nothing at this budget', Stage-2 stays off",
+    "Any fitness-path leak (privileged state in genome evaluation inputs) aborts the run as invalid, recorded as such"
+  ],
+  "reporting_rules_prereg": [
+    "MDE printed with every effect; screen numbers labelled BIASED; only confirm numbers quoted as improvements",
+    "nulls recorded, not buried: Gen-0 verdict, per-generation CMA-vs-random margins, confirm verdict all committed (numbers, not weights)",
+    "manifest per run: genome archive (all evaluated genomes + per-block returns), seed lists, source commit, wrapper/generator class, episode counts; weights outside Git"
+  ],
+  "dependencies": {
+    "done_on_blue_research": [
+      "F3 capacity assertion (3907a11) -- G0/upper-cell safety",
+      "scenario_generator_class param (this session) -- G0-min + potential CB randomization",
+      "F7-lite op3-logs-v2 logger (3907a11) -- behaviour logging precedent, not a pilot dependency"
+    ],
+    "blocking": [
+      "Phase 0: Esther seed-ledger reconciliation + block assignment (all pilot seeds)",
+      "Phase 0: D2 contract v1 (scenario seam naming for manifest fields)",
+      "G0-min verdict (only changes pilot design if killed; see config_axis)"
+    ]
+  },
+  "compute_note": "Serial estimate from wave 6: Gen-0 288 eq-eps + pilot ~1150 + confirm 192 episodes; parallel eval (blue/policies/eval_parallel.py) available. No training (PPO) involved; simulator episodes only."
+}

@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 import blue.training.log_transitions as lt  # noqa: E402
 
@@ -110,3 +111,14 @@ def test_cli_smoke_writes_v2_manifest(tmp_path, monkeypatch):
     assert int(d["lengths"].sum()) == sum(
         len(d[f"rewards_{k}"]) for k in
         ("guard", "lancer", "sleep", "eps_guard", "random"))
+
+
+def test_eps_guard_full_exploration_propensity_and_validation():
+    # Adapted from the xai branch's logger tests: at epsilon=1 the guard
+    # pick carries no extra mass, so propensity is uniform over legal
+    # actions; epsilon outside [0, 1] is rejected at construction.
+    r = lt.log_episode("eps_guard", 7706, 8, _env_kw(), pol_seed=2,
+                       epsilon=1.0)
+    assert np.allclose(r["propensity"], 1.0 / r["masks"].sum(axis=2))
+    with pytest.raises(ValueError):
+        lt.build_arm("eps_guard", api_seed=0, epsilon=1.5)

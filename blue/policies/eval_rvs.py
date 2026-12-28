@@ -21,7 +21,8 @@ class RvSCheckpointPolicy:
     """Greedy masked-argmax from an RvS actor conditioned on target return."""
 
     def __init__(self, ckpt_dir, target_return=-50.0, hidden_dim=64,
-                 env_info=None, agent_type="rnn_factorized", attn_layers=0):
+                 env_info=None, agent_type="rnn_factorized", attn_layers=0,
+                 bilinear_history=0):
         try:
             import torch as th
             from modules.agents import REGISTRY as agent_REGISTRY
@@ -36,11 +37,16 @@ class RvSCheckpointPolicy:
         self.n_agents, self.obs_dim, self.n_actions = policy_dims(env_info)
         args = SN(hidden_dim=hidden_dim, n_actions=self.n_actions,
                   n_agents=self.n_agents, use_rnn=True,
-                  attn_layers=attn_layers, rtg_dim=1)
+                  attn_layers=attn_layers, rtg_dim=1,
+                  bilinear_history=bilinear_history)
         if agent_type == "rnn_factorized":
             from blue.policies import factorized
             agent_REGISTRY["rnn_factorized"] = (
                 factorized.FactorizedRNNAgent)
+        if agent_type == "rnn_factorized_liquid":
+            from blue.policies import liquid
+            agent_REGISTRY["rnn_factorized_liquid"] = (
+                liquid.LiquidFactorizedAgent)
         self.agent = agent_REGISTRY[agent_type](self.obs_dim + 1, args)
         state = th.load(os.path.join(ckpt_dir, "agent.th"),
                         map_location="cpu", weights_only=True)
