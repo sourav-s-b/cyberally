@@ -464,6 +464,15 @@ def catalog() -> list[dict]:
         relative = checkpoint.parent.relative_to(MODEL_ROOT).as_posix()
         run_name = checkpoint.parent.parent.name
         family = _family(run_name)
+        run_meta = {}
+        for meta_name in ("bc_manifest.json", "liquid_rl_manifest.json"):
+            meta_path = checkpoint.parent.parent / meta_name
+            if meta_path.exists():
+                try:
+                    run_meta = json.loads(meta_path.read_text())
+                except (OSError, ValueError):
+                    run_meta = {}
+                break
         try:
             state = torch.load(checkpoint, map_location="cpu", weights_only=True)
             first = state.get("fc1.weight")
@@ -491,6 +500,10 @@ def catalog() -> list[dict]:
                 key.startswith("history_proj.") for key in keys))
             if bilinear_history:
                 architecture += " + bilinear history"
+            event_dt = bool(run_meta.get("event_dt", False)) and (
+                agent_type == "rnn_factorized_liquid")
+            if event_dt:
+                architecture += " + event-time dt"
             if has_rtg:
                 architecture += " + return conditioning"
             groups, includes_root = _temporal_layout(first.shape[1], has_rtg)
@@ -520,6 +533,7 @@ def catalog() -> list[dict]:
                 "return_conditioned": has_rtg,
                 "attention_layers": attention_layers,
                 "bilinear_history": bilinear_history,
+                "event_dt": event_dt,
                 "compatible": compatible,
                 "status": outcome,
                 "bytes": checkpoint.stat().st_size,

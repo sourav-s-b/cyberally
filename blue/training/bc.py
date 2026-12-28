@@ -54,11 +54,20 @@ def main():
                              "(host index of non-global teacher actions; "
                              "needs --agent rnn_factorized; proposal 02 "
                              "phase 2: distill WHAT host, not just WHAT id)")
+    parser.add_argument("--event-dt", action="store_true",
+                        help="Liquid only: update the recurrent state only on "
+                             "free decision ticks, passing elapsed ticks as dt "
+                             "(event-time CfC training; busy ticks skipped)")
+    parser.add_argument("--threads", type=int, default=1,
+                        help="torch CPU threads for this process")
     parser.add_argument("--out", default=None)
     cli = parser.parse_args()
+    if cli.event_dt and cli.agent != "rnn_factorized_liquid":
+        raise SystemExit("--event-dt requires --agent rnn_factorized_liquid")
 
     import torch as th
     from torch.utils.data import TensorDataset
+    th.set_num_threads(max(1, cli.threads))
     th.manual_seed(cli.seed)
     np.random.seed(cli.seed)
 
@@ -134,30 +143,55 @@ def main():
             b_len = seq_len[idx]
             b, t, _ = b_obs.shape
             h = th.zeros(b, cli.hidden_dim)
-            logits = []
-            hosts = [] if use_aux else None
             hh = h
-            for step in range(t):
-                if use_aux:
-                    q, hh, hs, _, _ = agent.decompose(b_obs[:, step], hh)
-                    hosts.append(hs)
-                else:
-                    q, hh = agent(b_obs[:, step], hh)
-                logits.append(q)
-            logits = th.stack(logits, dim=1)  # (b, t, n_actions)
+            in_episode = th.arange(t).unsqueeze(0) < b_len.unsqueeze(1)
+            free_bool = (seq_mask[idx].sum(-1) > 1) & in_episode
+            if cli.event_dt:
+                # Event-time CfC: update only on free decision ticks, with
+                # dt = elapsed ticks since the previous decision (busy ticks
+                # are forced Sleep and carry no learning signal).
+                logits = th.zeros(b, t, n_actions)
+                hosts = th.zeros(b, t, 51) if use_aux else None
+                last_free = th.full((b,), -1, dtype=th.long)
+                for step in range(t):
+                    rows = th.nonzero(free_bool[:, step], as_tuple=False
+                                      ).squeeze(1)
+                    if rows.numel() == 0:
+                        continue
+                    dt = (float(step) - last_free[rows].float()).clamp(min=1.0)
+                    if use_aux:
+                        q, h_new, hs, _, _ = agent.decompose(
+                            b_obs[rows, step], hh[rows], dt=dt)
+                        hosts[rows, step] = hs
+                    else:
+                        q, h_new = agent(b_obs[rows, step], hh[rows], dt=dt)
+                    hh[rows] = h_new
+                    logits[rows, step] = q
+                    last_free[rows] = step
+            else:
+                logits = []
+                hosts = [] if use_aux else None
+                for step in range(t):
+                    if use_aux:
+                        q, hh, hs, _, _ = agent.decompose(b_obs[:, step], hh)
+                        hosts.append(hs)
+                    else:
+                        q, hh = agent(b_obs[:, step], hh)
+                    logits.append(q)
+                logits = th.stack(logits, dim=1)  # (b, t, n_actions)
             # Zero the loss on busy ticks (mask sum<=1: teacher always Sleeps
             # there and obs shows pending) so Sleep-noise gradients cannot
             # drown the rare free-decision signal.
             free = (seq_mask[idx].sum(-1) > 1).float()
-            mask = ((th.arange(t).unsqueeze(0) < b_len.unsqueeze(1)).float()
-                    * free)
+            mask = (in_episode.float() * free)
             # Guard the all-busy degenerate batch (never observed; would NaN).
             denom = mask.sum().clamp(min=1)
             loss = (loss_fn(logits.reshape(-1, n_actions),
                             b_act.reshape(-1)).reshape(b, t) * mask).sum() / denom
             host_acc_term = ""
             if use_aux:
-                host_logits = th.stack(hosts, dim=1)  # (b, t, 51)
+                host_logits = (hosts if isinstance(hosts, th.Tensor)
+                               else th.stack(hosts, dim=1))  # (b, t, 51)
                 host_tgt = ((b_act - 2) // 3).clone()
                 host_tgt[(b_act < 2)] = -100  # Sleep/Monitor: no host
                 aux = (aux_fn(host_logits.reshape(-1, host_logits.shape[-1]),
@@ -201,14 +235,30 @@ def main():
                 b_len = seq_len[idx]
                 b, t, _ = b_obs.shape
                 hh = th.zeros(b, cli.hidden_dim)
-                logits = []
-                for step in range(t):
-                    q, hh = agent(b_obs[:, step], hh)
-                    logits.append(q)
-                logits = th.stack(logits, dim=1)
+                in_episode = th.arange(t).unsqueeze(0) < b_len.unsqueeze(1)
+                if cli.event_dt:
+                    logits = th.zeros(b, t, n_actions)
+                    last_free = th.full((b,), -1, dtype=th.long)
+                    free_bool = (seq_mask[idx].sum(-1) > 1) & in_episode
+                    for step in range(t):
+                        rows = th.nonzero(free_bool[:, step], as_tuple=False
+                                          ).squeeze(1)
+                        if rows.numel() == 0:
+                            continue
+                        dt = (float(step)
+                              - last_free[rows].float()).clamp(min=1.0)
+                        q, h_new = agent(b_obs[rows, step], hh[rows], dt=dt)
+                        hh[rows] = h_new
+                        logits[rows, step] = q
+                        last_free[rows] = step
+                else:
+                    logits = []
+                    for step in range(t):
+                        q, hh = agent(b_obs[:, step], hh)
+                        logits.append(q)
+                    logits = th.stack(logits, dim=1)
                 free = (seq_mask[idx].sum(-1) > 1).float()
-                mask = ((th.arange(t).unsqueeze(0)
-                         < b_len.unsqueeze(1)).float() * free)
+                mask = (in_episode.float() * free)
                 denom = mask.sum().clamp(min=1)
                 vl = (loss_fn(logits.reshape(-1, n_actions),
                               b_act.reshape(-1)).reshape(b, t)
@@ -275,6 +325,7 @@ def main():
                    "attn_layers": cli.attn_layers,
                    "bilinear_history": cli.bilinear_history,
                    "hidden_dim": cli.hidden_dim, "seed": cli.seed,
+                   "event_dt": bool(cli.event_dt),
                    "weighted": True,
                    "val_frac": cli.val_frac, "val_seed": cli.val_seed,
                    "val_eps": [int(e) for e in val_eps],

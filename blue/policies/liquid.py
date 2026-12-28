@@ -35,8 +35,11 @@ class CfCCell(nn.Module):
         cat = torch.cat([x, h], dim=-1)
         ff = torch.tanh(self.ff(cat))
         tau = F.softplus(self.time(cat)) + 1e-3
-        decay = torch.exp(
-            -torch.as_tensor(dt, dtype=x.dtype, device=x.device) / tau)
+        dt_t = torch.as_tensor(dt, dtype=x.dtype, device=x.device)
+        if dt_t.ndim == 1:
+            # One elapsed-time value per batch row -> broadcast over hidden.
+            dt_t = dt_t.unsqueeze(-1)
+        decay = torch.exp(-dt_t / tau)
         return ff * (1.0 - decay) + h * decay
 
 
