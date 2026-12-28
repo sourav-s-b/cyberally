@@ -90,6 +90,9 @@ changes, and committed role status files for session handoffs.
   source commit, preprocessing version, artifact hash and actual seed lists.
 - For PPO/MAPPO retraining, collect fresh rollouts against old/new scenarios;
   do not naively replay old transitions into an on-policy update.
+- Long-running training/eval scripts must emit per-epoch/per-iteration progress
+  logs and flush output (or write a log file) so progress can be monitored;
+  do not buffer everything until the end.
 - Model weights, runtime logs, credentials, virtualenvs and downloaded tools stay
   outside Git. Commit small config files and artifact manifests instead.
 - Retain upstream license/attribution. Record pinned revisions for external code.

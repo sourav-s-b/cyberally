@@ -82,7 +82,7 @@ def main():
     n_eps, n_agents, max_len, obs_dim = obs.shape
     n_actions = int(data["masks"].shape[3])
     print(f"demos: {n_eps} eps x {n_agents} agents x {max_len} ticks, "
-          f"obs {obs_dim}, actions {n_actions}")
+          f"obs {obs_dim}, actions {n_actions}", flush=True)
 
     # Flatten episodes x agents into independent sequences.
     seq_obs = th.from_numpy(obs.reshape(-1, max_len, obs_dim))
@@ -96,7 +96,7 @@ def main():
                                                 cli.val_seed)
     train_idx, val_idx = valsplit.seq_split(seq_episode, train_eps)
     print(f"split: {len(train_eps)} train eps / {len(val_eps)} val eps "
-          f"(seed {cli.val_seed})")
+          f"(seed {cli.val_seed})", flush=True)
     stopper = valsplit.EarlyStopper(patience=cli.early_stop_patience)
 
     args = SN(hidden_dim=cli.hidden_dim, n_actions=n_actions, use_rnn=True,
@@ -286,7 +286,7 @@ def main():
     with open(os.path.join(out, "train_log.jsonl"), "w") as f:
         for row in hist:
             f.write(json.dumps(row) + "\n")
-    print("wrote", ckpt_dir + "/agent.th")
+    print("wrote", ckpt_dir + "/agent.th", flush=True)
 
 
 if __name__ == "__main__":
