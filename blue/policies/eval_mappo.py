@@ -43,7 +43,7 @@ class GreedyCheckpointPolicy:
 
     def __init__(self, ckpt_dir, hidden_dim=64, env_info=None,
                  agent_type="rnn", attn_layers=0, reset_interval=0,
-                 bilinear_history=0):
+                 bilinear_history=0, event_dt=False):
         """reset_interval: zero the carried GRU hidden every K per-agent
         steps (V6 hidden-refresh ablation). 0 = never (legacy rollout);
         1 = memoryless scoring, the no-retraining GRU-vs-feedforward test:
@@ -81,6 +81,9 @@ class GreedyCheckpointPolicy:
         assert not missing.missing_keys and not missing.unexpected_keys, missing
         self.agent.eval()
         self.reset_interval = int(reset_interval)
+        self.event_dt = bool(event_dt)
+        if self.event_dt and agent_type != "rnn_factorized_liquid":
+            raise ValueError("event_dt requires agent_type rnn_factorized_liquid")
         self.reset()
 
     def reset(self):
@@ -89,22 +92,32 @@ class GreedyCheckpointPolicy:
             for a in wrapper.BLUE_AGENTS
         }
         self.steps = {a: 0 for a in wrapper.BLUE_AGENTS}
+        self.last_free = {a: 0 for a in wrapper.BLUE_AGENTS}
 
     def select(self, env, agent):
         i = wrapper.BLUE_AGENTS.index(agent)
         self.steps[agent] += 1
+        mask = env.get_avail_agent_actions(i)
+        if self.event_dt and int(mask.sum()) <= 1:
+            # Busy tick: forced Sleep, no CfC state update (event-time mode).
+            return 0
         if self.reset_interval > 0 and self.steps[agent] % self.reset_interval == 0:
             self.hidden[agent] = self._th.zeros(
                 1, self.agent.args.hidden_dim)
-        i = wrapper.BLUE_AGENTS.index(agent)
         obs = np.concatenate(
             [env.get_obs_agent(i), np.eye(self.n_agents)[i]]).astype(np.float32)
         with self._th.no_grad():
-            logits, h = self.agent(self._th.from_numpy(obs).unsqueeze(0),
-                                   self.hidden[agent])
+            if self.event_dt:
+                dt = float(max(1, self.steps[agent] - self.last_free[agent]))
+                logits, h = self.agent(self._th.from_numpy(obs).unsqueeze(0),
+                                       self.hidden[agent], dt=dt)
+                self.last_free[agent] = self.steps[agent]
+            else:
+                logits, h = self.agent(self._th.from_numpy(obs).unsqueeze(0),
+                                       self.hidden[agent])
         self.hidden[agent] = h
         masked = logits.squeeze(0).numpy()
-        masked[env.get_avail_agent_actions(i) == 0] = -np.inf
+        masked[mask == 0] = -np.inf
         return int(np.argmax(masked))
 
 
