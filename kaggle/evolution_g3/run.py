@@ -66,16 +66,18 @@ def run(cmd, check=True):
         raise SystemExit(r.returncode)
     return r.returncode
 
-# install CAGE4 / CybORG
-if (Path("cage-challenge-4/setup.py")).exists():
-    run([sys.executable, "-m", "pip", "install", "-q", "-e", "cage-challenge-4"])
-elif (Path("cage-challenge-4/CybORG/setup.py")).exists():
-    run([sys.executable, "-m", "pip", "install", "-q", "-e", "cage-challenge-4/CybORG"])
-else:
-    # fallback: add to path
-    sys.path.insert(0, str(Path("cage-challenge-4").resolve()))
-    sys.path.insert(0, str(Path("cage-challenge-4/CybORG").resolve()))
-run([sys.executable, "-m", "pip", "install", "-q", "numpy", "scipy", "scikit-learn", "torch", "--index-url", "https://download.pytorch.org/whl/cpu"])
+# install CAGE4 / CybORG (no-deps: upstream pins old torch incompatible with Kaggle Python)
+cage = Path("cage-challenge-4")
+if (cage / "setup.py").exists():
+    run([sys.executable, "-m", "pip", "install", "-q", "-e", "cage-challenge-4", "--no-deps"])
+elif (cage / "CybORG" / "setup.py").exists():
+    run([sys.executable, "-m", "pip", "install", "-q", "-e", "cage-challenge-4/CybORG", "--no-deps"])
+# fallbacks for imports
+sys.path.insert(0, str((cage / "CybORG").resolve()))
+sys.path.insert(0, str(cage.resolve()))
+
+# deps (torch usually preinstalled on Kaggle; don't downgrade it)
+run([sys.executable, "-m", "pip", "install", "-q", "numpy", "scipy", "scikit-learn", "gym==0.26.2", "prettytable", "matplotlib"], check=False)
 
 # ---- smoke check ----
 run([sys.executable, "-c", "from blue.core.wrapper import CC4MARLEnv; print('CAGE4 OK')"])
