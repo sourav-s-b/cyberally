@@ -90,9 +90,9 @@ def main() -> int:
     log = Path(args.log)
     log.parent.mkdir(parents=True, exist_ok=True)
     with log.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(record) + "\n")
+        f.write(json.dumps(record, default=str) + "\n")
 
-    print(json.dumps({"decision": decision, "execution": execution, "log": str(log)}, indent=2))
+    print(json.dumps({"decision": decision, "execution": execution, "log": str(log)}, indent=2, default=str))
     return 0
 
 
