@@ -99,8 +99,17 @@ def sha256(path: str | Path) -> str:
 
 
 def source_commit() -> str:
-    return subprocess.check_output(
-        ["git", "rev-parse", "HEAD"], text=True).strip()
+    """Return git HEAD, or an explicit env override/fallback when no repo exists.
+
+    Kaggle kernels run from a copied source tree without .git, so a hard git
+    failure should not abort an otherwise valid run.
+    """
+    import os
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], text=True, stderr=subprocess.DEVNULL).strip()
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return os.environ.get("CYBERALLY_SOURCE_COMMIT", "unknown")
 
 
 def build_generation(pool_id: str, generation: int, red_regimes: tuple[str, ...],

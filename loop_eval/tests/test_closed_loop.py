@@ -324,3 +324,14 @@ def test_main_evolve_dry_run_cli(tmp_path, monkeypatch):
     g1 = json.loads((tmp_path / "demo-g1" / "cycle_manifest.json").read_text())
     assert g1["generation"]["attacker_kind"] == "llm"
     assert g1["generation"]["attacker_spec"]["llm_models"] == ["qwen2.5:3b"]
+
+
+def test_source_commit_fallback_without_git(monkeypatch):
+    import subprocess
+    def boom(*a, **k):
+        raise subprocess.CalledProcessError(128, ["git"])
+    monkeypatch.setattr(cl.subprocess, "check_output", boom)
+    monkeypatch.setenv("CYBERALLY_SOURCE_COMMIT", "envsha")
+    assert cl.source_commit() == "envsha"
+    monkeypatch.delenv("CYBERALLY_SOURCE_COMMIT", raising=False)
+    assert cl.source_commit() == "unknown"
