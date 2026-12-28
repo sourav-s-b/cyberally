@@ -59,6 +59,16 @@ def runtime(device="cpu"):
                 "gymnasium")}}
 
 
+def source_commit() -> str:
+    """Return git HEAD, or an env override/fallback when no repo exists."""
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], text=True,
+            stderr=subprocess.DEVNULL).strip()
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return os.environ.get("CYBERALLY_SOURCE_COMMIT", "unknown")
+
+
 def source_files():
     paths = (
         "blue/training/architecture_compare.py",
@@ -204,8 +214,7 @@ def train(args):
         "status": "started", "config": cfg,
         "feature_names": list(FEATURE_NAMES),
         "scorer_sha256": scorer.sha256,
-        "source_commit": subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], text=True).strip(),
+        "source_commit": source_commit(),
         "source_files": source_files(), "runtime": runtime(args.device),
         "claim": ("two-training-seed policy screen; descriptive, no superiority "
                   "inference" if args.experiment_tag else
