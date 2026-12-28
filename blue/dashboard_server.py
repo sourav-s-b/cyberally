@@ -85,6 +85,28 @@ def _torch_available() -> bool:
     return importlib.util.find_spec("torch") is not None
 
 
+def load_lab_logs(limit: int = 50) -> list[dict]:
+    """Read lab demo JSONL audit records (real-attack pipeline)."""
+    runs = ROOT / "runs"
+    records = []
+    if not runs.exists():
+        return records
+    for path in sorted(runs.glob("lab_demo*.jsonl")):
+        try:
+            for line in path.read_text(encoding="utf-8").splitlines():
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    records.append(json.loads(line))
+                except Exception:
+                    continue
+        except Exception:
+            continue
+    records.sort(key=lambda r: r.get("ts", 0), reverse=True)
+    return records[:limit]
+
+
 class Dashboard:
     def __init__(self) -> None:
         self.lock = threading.RLock()
@@ -659,6 +681,8 @@ class Handler(BaseHTTPRequestHandler):
                     "catalog_error": f"{type(exc).__name__}: {exc}",
                     "torch_available": _torch_available(),
                 })
+        if path == "/api/lab-log":
+            return self._json(200, {"records": load_lab_logs()})
         if path == "/api/export":
             return self._json(200, dashboard.state())
         if path.startswith("/api/"):

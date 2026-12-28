@@ -46,6 +46,7 @@ import RewardChart from './RewardChart.jsx';
 import LogsTable from './LogsTable.jsx';
 
 import AnalystView from './AnalystView.jsx';
+import LabView from './LabView.jsx';
 
 import { Badge, PrimaryButton, SecondaryButton, Panel, PanelHeader, selectClass } from '../ui.jsx';
 
@@ -61,6 +62,8 @@ const NAV = [
   { key: 'logs', label: 'Logs', icon: ScrollText },
 
   { key: 'blue-analyst', label: 'Blue Analyst View', icon: Search },
+
+  { key: 'lab', label: 'Lab Audit', icon: FlaskConical },
 
 ];
 
@@ -856,9 +859,13 @@ export default function DashboardView({
 
   const isAnalyst = route === 'blue-analyst';
 
-  const isLive = !isLogs && !isAnalyst;
+  const isLab = route === 'lab';
 
-  const { title, desc } = titleFor(route);
+  const isLive = !isLogs && !isAnalyst && !isLab;
+
+  const { title, desc } = route === 'lab'
+    ? { title: 'Lab Audit', desc: 'Real-attack D6 runs, decisions, and gated containment actions.' }
+    : titleFor(route);
 
 
 
@@ -1185,6 +1192,7 @@ export default function DashboardView({
           ) : null}
 
           {isAnalyst ? <AnalystView blueView={blueView} xaiEpisode={episode?.xai_episode} /> : null}
+          {isLab ? <LabView /> : null}
 
         </main>
 

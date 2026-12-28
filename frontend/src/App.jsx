@@ -2,13 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import HomeView from './components/HomeView.jsx';
 import ConfigView from './components/ConfigView.jsx';
 import DashboardView from './components/DashboardView.jsx';
+import LabView from './components/LabView.jsx';
 import Toasts from './components/Toasts.jsx';
 import { downloadFile, request } from './api.js';
 import { buildSiemNdjson } from './format.js';
 import { useHashRoute, useTheme, useToasts } from './hooks.js';
 
 const CONFIG_ROUTES = new Set(['config', 'configuration']);
-const DASHBOARD_ROUTES = new Set(['live-monitoring', 'live', 'logs', 'event-log', 'blue-analyst']);
+const DASHBOARD_ROUTES = new Set(['live-monitoring', 'live', 'logs', 'event-log', 'blue-analyst', 'lab']);
 
 export default function App() {
   const [route, navigate] = useHashRoute();
