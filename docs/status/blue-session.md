@@ -1,5 +1,74 @@
 # Blue session update
 
+## Kaggle Liquid study + 3-generation scripted evolution results (2026-12-29)
+
+Both Kaggle kernels report `COMPLETE` and their logs contain no traceback or
+`ERROR` lines. The packaged source was `main` at `5ede240`; manifests record
+`source_commit: "unknown"` because the Kaggle working copy is not a Git
+checkout. Outputs are under `/kaggle/working/liquid_study_out/` and
+`/kaggle/working/closed_loop/`; weights remain outside Git.
+
+### Liquid study (`souravsreekumar02/cyberally-liquid-study`)
+
+Protocol: 160-epoch BC with identical data/flags for all three models
+(`gru_bc`, `liquid_fixed_bc`, `liquid_dt_bc`), fresh held-out evaluation
+seeds 8531–8562 (32 seeds) on Discovery and Finite with native reward and
+shaping disabled, then fresh-rollout PPO from BC checkpoints with training-only
+shaping (`clear +3`, `confirm +1`, `vandalism -3`) for `gru_rl` and
+`liquid_dt_rl` (6 iterations, 4 episodes/iteration), followed by the same
+native held-out evaluation. BC best validation epochs: GRU 148 (final acc
+0.604 / non-sleep 0.419), Liquid event-dt 145 (0.599 / 0.427), Liquid
+fixed-dt 160 (0.603 / 0.426).
+
+Held-out paired results (mean return; 95% t-CI; differences vs `gru_bc`):
+
+| model | Discovery | Finite |
+|---|---:|---:|
+| `gru_bc` | -75.97 [-88.27,-63.67] | -172.75 [-203.19,-142.31] |
+| `gru_rl` | -89.72 [-102.87,-76.57] | -150.66 [-170.81,-130.50] |
+| `liquid_fixed_bc` | -77.88 [-90.50,-65.25] | -155.62 [-179.35,-131.90] |
+| `liquid_dt_bc` | -77.19 [-89.38,-65.00] | -154.19 [-174.97,-133.41] |
+| `liquid_dt_rl` | -67.16 [-77.31,-57.01] | -169.22 [-193.29,-145.15] |
+
+Paired vs `gru_bc`: `liquid_dt_rl` wins Discovery
+(+8.81 [+2.79,+14.84]) and ties Finite (+3.53 [-32.50,+39.56]);
+`gru_rl` loses Discovery (-13.75 [-24.63,-2.87]) and wins Finite
+(+22.09 [+0.54,+43.65]); both Liquid BC variants tie GRU BC in both regimes
+(event-dt BC vs GRU: Discovery -1.22 [-9.26,+6.82], Finite +18.56
+[-13.63,+50.75]). Direct paired check: Liquid event-dt BC vs Liquid fixed-dt
+BC is a tie in both regimes (+0.69 [-6.82,+8.20] Discovery, +1.44
+[-25.49,+28.37] Finite), so this run does not establish an event-time `dt`
+advantage. RL fine-tuning improves `liquid_dt_rl` over `liquid_dt_bc` in
+Discovery (+10.03 [+1.84,+18.22]) but is a Finite tie (-15.03
+[-43.06,+13.00]).
+
+Decision: keep Athena BC as the default defender; `liquid_dt_rl` becomes the
+leading Liquid research candidate, but promotion needs paired evaluation
+against Athena on the same fresh seeds and at least two training/RL seeds.
+This study has one trained checkpoint per arm, so its CIs describe seed
+variation only, not training-rerun variation.
+
+### 3-generation scripted evolution (`souravsreekumar02/cyberally-scripted-evolution-g3`)
+
+All three generations were gated `rejected`; `final_promoted` is null and no
+default changed. Each generation evaluated 4 paired episodes per suite
+(`new`, `old`, `retention`):
+
+- g1: new mean -10.00 [-39.50,+9.00], retention -18.25 -> rejected (new lower
+  bound <=0 and retention regression < -10).
+- g2: new mean +36.50 [+3.50,+67.50] (positive gate signal) but retention
+  -19.25 [-36.00,+4.75] -> rejected on retention regression only.
+- g3: new mean -65.00 [-165.50,-4.00], old -31.00, retention -20.50 ->
+  rejected on all gates.
+
+Next steps: (1) replicate Liquid event-dt RL across >=2 training seeds and
+evaluate on a new held-out seed block, adding identity/randomized control
+comparisons; (2) if event-dt is meant to be justified, either increase BC/RL
+data and evaluate event-time-sensitive scenarios or drop the event-dt claim;
+(3) evolve with more paired episodes or a retention-aware candidate/selection
+change so g2's new-suite gain is not discarded without checking whether the
+retention gate is dominated by tiny-n variance.
+
 ## Merge resolution vs blue/xai-factual-slice (2026-12-28, integration)
 
 Canonical choices where the two Phase-1 implementations diverged:
