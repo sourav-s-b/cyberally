@@ -1,0 +1,80 @@
+# Isolated OWASP Juice Shop lab (D5/S1/S12).
+#
+# Zones are internal-only Docker networks:
+#   attacker_net: attacker container <-> proxy only
+#   app_net:      proxy <-> juice-shop only
+# Juice Shop has no published port and no external network. The only host-facing
+# socket is the proxy's loopback port. The embedded SQLite database is inside
+# the app zone (Juice Shop does not use a separate database service).
+name: cyberally-lab
+
+services:
+  juice-shop:
+    image: bkimminich/juice-shop@sha256:c8288fd89be5f223479806211603c3de10c62fc650bba101772f2aef5abeef0d
+    container_name: cyberally-juice
+    networks:
+      app_net:
+        ipv4_address: 10.200.20.10
+    restart: "no"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/rest/products/search?q=a').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+
+  proxy:
+    build:
+      context: .
+      dockerfile: Dockerfile.proxy
+    container_name: cyberally-lab-proxy
+    command:
+      - python
+      - /app/proxy.py
+      - --listen
+      - 0.0.0.0:8080
+      - --upstream
+      - http://juice-shop:3000
+      - --log
+      - /logs/proxy.jsonl
+      - --control-token
+      - ${LAB_CONTROL_TOKEN:-lab-control}
+    environment:
+      LAB_CONTROL_TOKEN: ${LAB_CONTROL_TOKEN:-lab-control}
+    ports:
+      - 127.0.0.1:${LAB_PORT:-3000}:8080
+    volumes:
+      - lab_logs:/logs
+    networks:
+      attacker_net:
+        ipv4_address: 10.200.10.2
+      app_net:
+        ipv4_address: 10.200.20.2
+    depends_on:
+      juice-shop:
+        condition: service_healthy
+    restart: "no"
+
+  attacker:
+    image: python:3.12-slim
+    container_name: cyberally-lab-attacker
+    command: ["sleep", "infinity"]
+    networks:
+      attacker_net:
+        ipv4_address: 10.200.10.10
+    restart: "no"
+
+networks:
+  attacker_net:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.200.10.0/24
+  app_net:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.200.20.0/24
+
+volumes:
+  lab_logs:

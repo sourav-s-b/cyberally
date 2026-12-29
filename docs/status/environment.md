@@ -1,5 +1,21 @@
 # Environment handoff
 
+## OWASP lab completion, branch `environment/owasp-lab-completion` (2026-12-29)
+
+- Base: `main` @ `288df55`; worktree clean before branching.
+- Delivered: D4 twin (`environment/owasp/`), D5–D9/S1/S3a/S3b/S5/S11 lab
+  package (`environment/lab/`), S2 planner CLI in `red/attacks/planner.py`,
+  S12 workflow `.github/workflows/lab-smoke.yml`, and 37 fixture tests in
+  `environment/tests/`.
+- Validation: `pytest environment/tests red/tests -q` -> **116 passed**;
+  compileall OK; Athena loaded through `LearnedLabDefender` and mapped
+  `Remove` -> `block_ip` on a fixture observation (integration smoke only).
+- Blocked live checks: Docker daemon socket absent on this host; eBPF probe
+  reports `not_root`, `missing_clang`, `missing_bpftool` and documents
+  `proxy_access` fallback. CI workflow not run here.
+- Details and exact Docker start/run instructions:
+  `docs/status/owasp-lab-completion.md` and `environment/lab/README.md`.
+
 > Shared blockers recorded by Blue on 2026-09-30; owner to confirm or correct.
 > See [`../current-state.md`](../current-state.md).
 >
