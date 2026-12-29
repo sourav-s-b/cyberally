@@ -14,7 +14,10 @@ Branch: `environment/owasp-lab-completion` (based on `main` @ `288df55`).
   - `compose.yml` + `Dockerfile.proxy`: pinned Juice Shop digest, isolated
     `attacker_net` (`10.200.10.0/24`) and `app_net` (`10.200.20.0/24`) both
     `internal: true`, fixed zone IPs, no host port on Juice Shop, reset via
-    down/up recreate.
+    down/up recreate. The proxy also joins a non-masquerading `edge_net` only
+    so Docker can publish its loopback port (Docker does not publish ports on
+    internal-only networks); live egress from both Juice Shop and the proxy is
+    denied.
   - `docker_lab.py`: compose control, egress/internal checks, wait-ready,
     smoke helper.
   - `proxy.py`: stdlib reverse proxy, JSONL access log, allow-listed
@@ -61,12 +64,37 @@ Branch: `environment/owasp-lab-completion` (based on `main` @ `288df55`).
 - eBPF probe: `available=false`, blockers `not_root`, `missing_clang`,
   `missing_bpftool`, BTF present; fallback `proxy_access`.
 
+## Live Docker validation (2026-12-29, local daemon)
+
+- Docker daemon was started and the compose stack ran. Two live-only issues
+  were found and fixed with regression tests:
+  1. Distroless Juice Shop has no bare `node`; the healthcheck and egress check
+     now use `/nodejs/bin/node`. Before the fix the container was permanently
+     unhealthy and the proxy waited on `depends_on: service_healthy`.
+  2. Docker does not publish ports for containers attached only to internal
+     networks. Added non-masquerading `edge_net` for the proxy's host port
+     while keeping `attacker_net` and `app_net` internal-only; proxy egress
+     check fails (`Network is unreachable`).
+- Live reset/up: Juice Shop healthy, proxy listening on
+  `127.0.0.1:3000`, attacker on `10.200.10.10`.
+- `wait-ready` true; `egress-check` denied=`true` (exit 42);
+  `internal-check` reachable 200.
+- D6 live: 4 modules, 3 executed, 1 skipped (IDOR missing token), 1 success:
+  SQLi (`control_rows=0 probe_rows=56`); broken-auth and XSS false on pinned
+  digest.
+- D7 live: seed 0 order `idor-user-object, sqli-product-search,
+  broken-auth-whoami, xss-product-review`; 4 steps logged as
+  `lab-episode-v1` wall-clock; with `--approve` three restarts executed and
+  Juice Shop returned healthy; telemetry JSONL records had `origin=real_lab`.
+- D9 live proxy block: attacker request 200 -> control POST `/__lab/block` for
+  `10.200.10.10` -> attacker request 403 `blocked_ip` -> unblock restores 200.
+- Live diagnostics uncovered these defects; the status was updated after the
+  fixes passed. `/tmp` logs remain outside Git.
+
 ## Not verified / blockers
 
-- **Live Docker D5/D6/D7/D9/S12** could not run: `/var/run/docker.sock` is
-  absent (`docker info` fails: no such file or directory) and no passwordless
-  sudo. Start the daemon (`sudo systemctl start docker` or equivalent), then
-  follow `environment/lab/README.md`; CI workflow is unrun here.
+- **GitHub Actions workflow** `.github/workflows/lab-smoke.yml` has not run on
+  GitHub; its local equivalent steps were run manually.
 - **eBPF S3b execution** is blocked by privileges/toolchain; only fixture
   normalization and fallback are tested.
 - **S2 live Ollama run** not performed; CLI is fixture-tested with a fake
@@ -77,8 +105,6 @@ Branch: `environment/owasp-lab-completion` (based on `main` @ `288df55`).
 
 ## Next concrete step
 
-Start Docker, run the `environment/lab/README.md` live command sequence
-(`up` -> `wait-ready` -> `egress-check` -> `internal-check` -> D6 -> D7 ->
-teardown), record whether SQLi succeeds on the pinned digest and whether
-`egress-check` returns `denied=true`, then update this status with measured
-wall-clock timings and live results.
+Commit the compose/healthcheck/egress fixes and live-validated updates, push
+`environment/owasp-lab-completion`, and open a PR for review. CI will run the
+compose smoke workflow on the PR.

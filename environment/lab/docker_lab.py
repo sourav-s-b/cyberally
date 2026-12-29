@@ -98,8 +98,9 @@ class ComposeLab:
     # ------------------------------------------------------------ assertions
     def egress_check(self) -> dict:
         """Return denied=True only when the in-container fetch fails (exit 42)."""
-        cmd = self.compose_cmd("exec", "-T", "juice-shop", "node", "-e",
-                               EGRESS_TEST_JS)
+        # Pinned Juice Shop image is distroless: node lives at /nodejs/bin/node.
+        cmd = self.compose_cmd("exec", "-T", "juice-shop",
+                               "/nodejs/bin/node", "-e", EGRESS_TEST_JS)
         result = self._call(cmd, timeout=15.0)
         denied = result["returncode"] == 42
         allowed = result["returncode"] == 0

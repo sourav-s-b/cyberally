@@ -70,8 +70,9 @@ run is claimed here; tests use a fixture client and transport.
 
 See `environment/lab/README.md` for the D4/D5/D7/D8/D9 lab runner, the
 CAGE4-to-lab mapper/Athena adapter, the twin retraining attempt and the
-`proxy_access`/eBPF telemetry notes. Live Docker/eBPF runs remain unverified
-until the daemon/tooling blockers in that README are cleared.
+`proxy_access`/eBPF telemetry notes. Live Docker D6/D7 was verified on
+2026-12-29 (SQLi confirmed on the pinned digest; broken-auth/XSS false; IDOR
+still skipped without a token). Live eBPF and live Ollama S2 remain unverified.
 
 ## Not done yet
 

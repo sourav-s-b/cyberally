@@ -11,9 +11,17 @@ files under `cage-challenge-4/` are untouched.
 
 - **Fixture-tested locally:** both twin and lab code paths run with scripted
   HTTP transports, fake Docker/proxy servers and in-memory payloads.
-- **Live Docker not verified in this workspace on 2026-12-29:** `/var/run/docker.sock`
-  did not exist and passwordless sudo is unavailable. Start the daemon before
-  claiming any real-lab result.
+- **Live Docker verified in this workspace on 2026-12-29** after starting the
+  daemon: compose up / healthy Juice Shop / wait-ready / egress check /
+  internal check / D6 / D7 with `--approve` / proxy block action.
+  The GitHub Actions workflow itself is still unrun here.
+- **Two live-only compose issues fixed and regression-tested locally:** the
+  distroless Juice Shop image has no bare `node` on PATH (healthcheck and
+  egress check must use `/nodejs/bin/node`), and Docker does not publish ports
+  for containers attached only to `internal` networks, so the proxy also joins
+  a non-masquerading `edge_net` for the loopback port. `attacker_net` and
+  `app_net` remain internal-only; proxy egress also fails with
+  `Network is unreachable`.
 - **eBPF is a documented blocker, not a claim:** this host lacks root, `clang`
   and `bpftool`; `environment.lab.ebpf` reports the blockers and falls back to
   the working `proxy_access` S3a telemetry producer. See `ebpf/README.md`.
@@ -26,7 +34,7 @@ files under `cage-challenge-4/` are untouched.
 
 ## Run the real lab
 
-Start Docker first (the daemon is currently down in this workspace):
+Start Docker first if the daemon is not already running:
 
 ```bash
 # Debian/Ubuntu systemd:
@@ -104,9 +112,30 @@ To exercise container restart through the policy path, run the D7 command with
   is intentionally no separate unused DB container/network. The DB data lives
   in the app zone and is destroyed by `down -v`/recreate.
 - The only host-facing port is the proxy on `127.0.0.1:${LAB_PORT:-3000}`.
-  Both Docker networks are `internal: true`, so containers have no external
-  egress. `egress_check()` asserts an in-container fetch fails.
+  `attacker_net` and `app_net` are `internal: true`. Because Docker refuses to
+  publish ports for containers on internal-only networks, the proxy also joins
+  `edge_net` (`enable_ip_masquerade=false`): host loopback forwarding works,
+  while proxy egress fails (`Network is unreachable`). Live-checked via
+  `egress-check` on Juice Shop and an explicit proxy fetch test.
 - `docker compose down -v && up --build` is the D5 reset/recreate operation.
+
+## Live results recorded on 2026-12-29
+
+- Compose reset/up: Juice Shop healthy (pinned digest
+  `sha256:c8288fd89be5f223479806211603c3de10c62fc650bba101772f2aef5abeef0d`),
+  proxy published at `127.0.0.1:3000`, attacker container on `10.200.10.10`.
+- `wait-ready`: true; `egress-check`: `denied=true`, return code 42;
+  `internal-check`: reachable 200.
+- D6 live run: 4 modules, 3 executed, 1 skipped (IDOR missing token),
+  1 success: SQLi (`control_rows=0 probe_rows=56`). Broken auth and XSS
+  returned false on this digest.
+- D7 live run (rule baseline): seed 0 order
+  `idor-user-object, sqli-product-search, broken-auth-whoami, xss-product-review`;
+  with `--approve`, restarts executed (container returned healthy afterwards).
+- Proxy block control live: attacker request 200 before block, control POST
+  `/__lab/block` for `10.200.10.10`, attacker request then 403 `blocked_ip`,
+  unblock restores 200.
+- Not claimed: live eBPF, live Ollama S2, GitHub Actions run.
 
 ## What each module covers
 
@@ -177,4 +206,5 @@ python scripts/check_source.py
 ```
 
 No live Docker, external network, or kernel eBPF execution is required for the
-fixture suite.
+fixture suite; the live checks above were run separately against the local
+daemon.

@@ -3,9 +3,10 @@
 # Zones are internal-only Docker networks:
 #   attacker_net: attacker container <-> proxy only
 #   app_net:      proxy <-> juice-shop only
-# Juice Shop has no published port and no external network. The only host-facing
-# socket is the proxy's loopback port. The embedded SQLite database is inside
-# the app zone (Juice Shop does not use a separate database service).
+# Juice Shop has no published host port. The proxy also joins a non-masquerading
+# `edge_net` so Docker can publish its loopback port (`127.0.0.1:3000`);
+# Docker does not publish ports for containers attached only to internal nets.
+# The embedded SQLite database is inside the app zone (no separate DB service).
 name: cyberally-lab
 
 services:
@@ -17,7 +18,9 @@ services:
         ipv4_address: 10.200.20.10
     restart: "no"
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/rest/products/search?q=a').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      # The pinned distroless image has no `node` on PATH; its entrypoint is
+      # /nodejs/bin/node, so the healthcheck must invoke that absolute path.
+      test: ["CMD", "/nodejs/bin/node", "-e", "fetch('http://127.0.0.1:3000/rest/products/search?q=a').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 3s
       timeout: 3s
       retries: 30
@@ -28,9 +31,9 @@ services:
       context: .
       dockerfile: Dockerfile.proxy
     container_name: cyberally-lab-proxy
+    # Dockerfile ENTRYPOINT already runs `python /app/proxy.py`; this list is
+    # appended as arguments only (including `python` here breaks startup).
     command:
-      - python
-      - /app/proxy.py
       - --listen
       - 0.0.0.0:8080
       - --upstream
@@ -50,6 +53,10 @@ services:
         ipv4_address: 10.200.10.2
       app_net:
         ipv4_address: 10.200.20.2
+      # Docker does not publish ports for containers attached only to
+      # internal networks. `edge_net` exists solely to publish the proxy on
+      # loopback; IP masquerade is disabled so it cannot reach the internet.
+      edge_net: {}
     depends_on:
       juice-shop:
         condition: service_healthy
@@ -75,6 +82,10 @@ networks:
     ipam:
       config:
         - subnet: 10.200.20.0/24
+  edge_net:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"
 
 volumes:
   lab_logs:

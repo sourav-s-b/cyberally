@@ -10,9 +10,14 @@
 - Validation: `pytest environment/tests red/tests -q` -> **116 passed**;
   compileall OK; Athena loaded through `LearnedLabDefender` and mapped
   `Remove` -> `block_ip` on a fixture observation (integration smoke only).
-- Blocked live checks: Docker daemon socket absent on this host; eBPF probe
-  reports `not_root`, `missing_clang`, `missing_bpftool` and documents
-  `proxy_access` fallback. CI workflow not run here.
+- Live Docker checks (after starting daemon): reset/up healthy, wait-ready,
+  egress denied, internal reachable, D6 SQLi success, D7 with `--approve`
+  restarts, proxy block/unblock 403/200. Two live-only fixes were added:
+  `/nodejs/bin/node` for distroless health/egress checks and a
+  non-masquerading `edge_net` for host port publication.
+- Remaining blockers: GitHub Actions workflow unrun; eBPF probe reports
+  `not_root`, `missing_clang`, `missing_bpftool` and documents `proxy_access`
+  fallback.
 - Details and exact Docker start/run instructions:
   `docs/status/owasp-lab-completion.md` and `environment/lab/README.md`.
 

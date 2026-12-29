@@ -21,11 +21,14 @@ def test_compose_config_is_pinned_and_zone_isolated():
     assert services["juice-shop"].get("ports") is None
     assert set(services["juice-shop"]["networks"]) == {"app_net"}
     assert set(services["attacker"]["networks"]) == {"attacker_net"}
-    assert set(services["proxy"]["networks"]) == {"attacker_net", "app_net"}
+    assert set(services["proxy"]["networks"]) == {
+        "attacker_net", "app_net", "edge_net"}
     assert services["attacker"]["networks"]["attacker_net"][
         "ipv4_address"] == "10.200.10.10"
     assert services["proxy"]["ports"] == [
         "127.0.0.1:${LAB_PORT:-3000}:8080"]
+    # Dockerfile ENTRYPOINT runs proxy.py; compose command must be args only.
+    assert services["proxy"]["command"][0] == "--listen"
     networks = data["networks"]
     assert networks["attacker_net"]["internal"] is True
     assert networks["app_net"]["internal"] is True
@@ -33,11 +36,17 @@ def test_compose_config_is_pinned_and_zone_isolated():
         "subnet"] == "10.200.10.0/24"
     assert networks["app_net"]["ipam"]["config"][0][
         "subnet"] == "10.200.20.0/24"
+    # Publishing requires a non-internal edge network; no masquerade means
+    # no outbound internet path from the proxy.
+    assert networks["edge_net"]["driver_opts"][
+        "com.docker.network.bridge.enable_ip_masquerade"] == "false"
     # Single-use reset/recreate semantics: no persistent database volume is
     # shared with the host; only proxy logs are persisted in the lab volume.
     assert set(data["volumes"]) == {"lab_logs"}
     assert services["juice-shop"].get("volumes") is None
     assert services["juice-shop"]["restart"] == "no"
+    # Distroless image: healthcheck must use the absolute node entrypoint.
+    assert services["juice-shop"]["healthcheck"]["test"][1] == "/nodejs/bin/node"
 
 
 def test_reset_recreate_uses_down_v_then_up_build():
@@ -71,7 +80,10 @@ def test_reset_recreate_stops_if_down_fails():
 
 
 def test_egress_and_internal_checks_interpret_exit_codes():
+    commands = []
+
     def runner(cmd, **kwargs):
+        commands.append(cmd)
         joined = " ".join(cmd)
         if "node -e" in joined:
             return _completed(42, stderr="aborted")
@@ -81,6 +93,9 @@ def test_egress_and_internal_checks_interpret_exit_codes():
     egress = lab.egress_check()
     assert egress["denied"] is True and egress["ok"] is True
     assert egress["allowed"] is False
+    # Distroless image: use the absolute node path, not bare `node`.
+    assert "/nodejs/bin/node" in commands[0]
+    assert "node" not in commands[0]
     internal = lab.internal_check()
     assert internal["reachable"] is True and internal["ok"] is True
 
