@@ -7,36 +7,40 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${1:-/tmp/opencode/cyberally-evolution-code}"
 rm -rf "$OUT"
 mkdir -p "$OUT"
-rsync -a --delete \
-  --exclude '.git' \
-  --exclude '.venv*' \
-  --exclude '__pycache__' \
-  --exclude '*.pyc' \
-  --exclude '.pytest_cache' \
-  --exclude 'blue/.cache' \
-  --exclude 'blue/.pytest_cache' \
-  --exclude 'cage-challenge-4/.pytest_cache' \
-  --exclude 'runs/' \
-  --exclude 'worktrees/' \
-  --exclude 'frontend/' \
-  --exclude 'docs/' \
-  --exclude 'ppt/' \
-  --exclude 'assets/' \
-  --exclude 'results/' \
-  --exclude 'ops/' \
-  --exclude 'cyberally_discord_bot' \
-  --exclude 'blue/assets/' \
-  --exclude 'blue/results/' \
-  --exclude 'ignore-*.md' \
-  "$ROOT/" "$OUT/"
 
-mkdir -p "$OUT/blue/results/event_time_rl"
+python3 - "$ROOT" "$OUT" <<'PY'
+import shutil
+import sys
+from pathlib import Path
+
+root, out = Path(sys.argv[1]), Path(sys.argv[2])
+skip_names = {
+    ".git", ".venv", ".venv-train", ".venv-train-cuda", ".pytest_cache",
+    ".cache", "__pycache__", "runs", "worktrees", "frontend", "docs",
+    "ppt", "assets", "results", "ops", "cyberally_discord_bot",
+}
+
+def ignore(directory, names):
+    ignored = []
+    for name in names:
+        if name in skip_names or name.startswith(".venv"):
+            ignored.append(name)
+        elif name.startswith("ignore-") and name.endswith(".md"):
+            ignored.append(name)
+        elif name.endswith(".pyc"):
+            ignored.append(name)
+    return ignored
+
+shutil.copytree(root, out / "cyberally", ignore=ignore)
+PY
+
+mkdir -p "$OUT/cyberally/blue/results/event_time_rl"
 cp "$ROOT/blue/results/event_time_rl/scorer.pkl" \
-   "$OUT/blue/results/event_time_rl/scorer.pkl"
+   "$OUT/cyberally/blue/results/event_time_rl/scorer.pkl"
 cp "$ROOT/kaggle/evolution_large/dataset-metadata.json" \
    "$OUT/dataset-metadata.json"
 if GIT_HEAD="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null)"; then
-  printf '%s\n' "$GIT_HEAD" > "$OUT/SOURCE_COMMIT"
+  printf '%s\n' "$GIT_HEAD" > "$OUT/cyberally/SOURCE_COMMIT"
 fi
 echo "Packaged to $OUT"
 du -sh "$OUT" | tail -1
