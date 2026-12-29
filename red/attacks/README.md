@@ -60,7 +60,19 @@ run is claimed here; tests use a fixture client and transport.
 
 ```powershell
 .\.venv-train\Scripts\python.exe -m pytest red/tests/test_attack_planner.py -q
+
+# S2 CLI (requires a local Ollama model; planner budgets/validation apply):
+.\.venv-train\Scripts\python.exe -m red.attacks.planner `
+  --model <installed-local-model> --base-url http://127.0.0.1:3000 `
+  --episode-id s2-lab --seed 0 --max-attacks 4 `
+  --attack-log runs/d6/s2-attacks.jsonl --trace-log runs/d6/s2-trace.jsonl
 ```
+
+See `environment/lab/README.md` for the D4/D5/D7/D8/D9 lab runner, the
+CAGE4-to-lab mapper/Athena adapter, the twin retraining attempt and the
+`proxy_access`/eBPF telemetry notes. Live Docker D6/D7 was verified on
+2026-12-29 (SQLi confirmed on the pinned digest; broken-auth/XSS false; IDOR
+still skipped without a token). Live eBPF and live Ollama S2 remain unverified.
 
 ## Not done yet
 

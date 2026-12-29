@@ -316,3 +316,55 @@ __all__ = [
     "run_planned_episode",
     "validate_plan",
 ]
+
+
+def main(argv=None):
+    """S2 CLI: one bounded planner-driven episode over HTTP (module selection)."""
+    import argparse
+    import sys
+    from pathlib import Path
+
+    from .modules import build_attacks
+    from .transport import UrllibTransport
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--base-url", default="http://127.0.0.1:3000")
+    parser.add_argument("--model", required=True,
+                        help="explicit installed local Ollama model name")
+    parser.add_argument("--endpoint", default="http://127.0.0.1:11434")
+    parser.add_argument("--episode-id", default="s2-episode")
+    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--discovered", nargs="*",
+                        default=["application_discovered", "api_discovered"],
+                        choices=["application_discovered", "api_discovered"])
+    parser.add_argument("--max-attacks", type=int, default=4)
+    parser.add_argument("--max-requests", type=int, default=8)
+    parser.add_argument("--attack-log", default=None)
+    parser.add_argument("--trace-log", default=None)
+    args = parser.parse_args(argv)
+
+    root = Path(__file__).resolve().parents[2]
+    cage = root / "cage-challenge-4"
+    if str(cage) not in sys.path:
+        sys.path.insert(0, str(cage))
+    from red.llm_agent import LLMConfig, OllamaClient
+
+    config = LLMConfig(model=args.model, endpoint=args.endpoint,
+                       max_requests=args.max_requests)
+    client = OllamaClient(config)
+    planner = OllamaAttackPlanner(
+        build_attacks(), client,
+        AttackPlannerConfig(max_attacks=args.max_attacks))
+    result = run_planned_episode(
+        build_attacks(), planner, base_url=args.base_url,
+        discovered=frozenset(args.discovered),
+        transport=UrllibTransport(),
+        episode_id=args.episode_id, seed=args.seed,
+        attack_log_path=args.attack_log,
+        trace_log_path=args.trace_log)
+    print(json.dumps(result.summary(), indent=2, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

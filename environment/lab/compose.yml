@@ -1,0 +1,91 @@
+# Isolated OWASP Juice Shop lab (D5/S1/S12).
+#
+# Zones are internal-only Docker networks:
+#   attacker_net: attacker container <-> proxy only
+#   app_net:      proxy <-> juice-shop only
+# Juice Shop has no published host port. The proxy also joins a non-masquerading
+# `edge_net` so Docker can publish its loopback port (`127.0.0.1:3000`);
+# Docker does not publish ports for containers attached only to internal nets.
+# The embedded SQLite database is inside the app zone (no separate DB service).
+name: cyberally-lab
+
+services:
+  juice-shop:
+    image: bkimminich/juice-shop@sha256:c8288fd89be5f223479806211603c3de10c62fc650bba101772f2aef5abeef0d
+    container_name: cyberally-juice
+    networks:
+      app_net:
+        ipv4_address: 10.200.20.10
+    restart: "no"
+    healthcheck:
+      # The pinned distroless image has no `node` on PATH; its entrypoint is
+      # /nodejs/bin/node, so the healthcheck must invoke that absolute path.
+      test: ["CMD", "/nodejs/bin/node", "-e", "fetch('http://127.0.0.1:3000/rest/products/search?q=a').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+
+  proxy:
+    build:
+      context: .
+      dockerfile: Dockerfile.proxy
+    container_name: cyberally-lab-proxy
+    # Dockerfile ENTRYPOINT already runs `python /app/proxy.py`; this list is
+    # appended as arguments only (including `python` here breaks startup).
+    command:
+      - --listen
+      - 0.0.0.0:8080
+      - --upstream
+      - http://juice-shop:3000
+      - --log
+      - /logs/proxy.jsonl
+      - --control-token
+      - ${LAB_CONTROL_TOKEN:-lab-control}
+    environment:
+      LAB_CONTROL_TOKEN: ${LAB_CONTROL_TOKEN:-lab-control}
+    ports:
+      - 127.0.0.1:${LAB_PORT:-3000}:8080
+    volumes:
+      - lab_logs:/logs
+    networks:
+      attacker_net:
+        ipv4_address: 10.200.10.2
+      app_net:
+        ipv4_address: 10.200.20.2
+      # Docker does not publish ports for containers attached only to
+      # internal networks. `edge_net` exists solely to publish the proxy on
+      # loopback; IP masquerade is disabled so it cannot reach the internet.
+      edge_net: {}
+    depends_on:
+      juice-shop:
+        condition: service_healthy
+    restart: "no"
+
+  attacker:
+    image: python:3.12-slim
+    container_name: cyberally-lab-attacker
+    command: ["sleep", "infinity"]
+    networks:
+      attacker_net:
+        ipv4_address: 10.200.10.10
+    restart: "no"
+
+networks:
+  attacker_net:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.200.10.0/24
+  app_net:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.200.20.0/24
+  edge_net:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"
+
+volumes:
+  lab_logs:

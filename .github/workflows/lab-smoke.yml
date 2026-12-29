@@ -1,0 +1,68 @@
+name: Isolated lab smoke
+on:
+  pull_request:
+    paths:
+      - 'environment/lab/**'
+      - 'environment/owasp/**'
+      - 'environment/tests/**'
+      - 'red/attacks/**'
+      - '.github/workflows/lab-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lab-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify Docker Compose
+        run: |
+          docker info
+          docker compose version
+      - name: Start isolated compose lab
+        run: docker compose -f environment/lab/compose.yml -p cyberally-lab up -d --build
+      - name: Wait for proxy readiness
+        run: python -m environment.lab.docker_lab wait-ready --url http://127.0.0.1:3000/ --wait-timeout 180
+      - name: Verify egress denial and internal reachability
+        run: |
+          python -m environment.lab.docker_lab egress-check
+          python -m environment.lab.docker_lab internal-check
+      - name: Run D6 attacks and D7 episode through proxy
+        run: |
+          mkdir -p /tmp/lab-ci
+          python -m red.attacks.runner \
+            --base-url http://127.0.0.1:3000 \
+            --discovered application_discovered api_discovered \
+            --episode-id ci-d6 --seed 0 --log /tmp/lab-ci/d6.jsonl
+          python -m environment.lab.runner \
+            --base-url http://127.0.0.1:3000 \
+            --discovered application_discovered api_discovered \
+            --episode-id ci-d7 --seed 0 --attacker-ip 10.200.10.10 \
+            --proxy-url http://127.0.0.1:3000 \
+            --control-token "${LAB_CONTROL_TOKEN:-lab-control}" \
+            --log /tmp/lab-ci/episode.jsonl \
+            --telemetry-log /tmp/lab-ci/telemetry.jsonl
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from environment.lab.telemetry import load_jsonl
+
+          d6 = [json.loads(line) for line in Path('/tmp/lab-ci/d6.jsonl').read_text().splitlines()]
+          assert any(r['attack_id'] == 'sqli-product-search' and r['success'] for r in d6), d6
+          episode = [json.loads(line) for line in Path('/tmp/lab-ci/episode.jsonl').read_text().splitlines()]
+          assert episode and episode[0]['schema_version'] == 'lab-episode-v1'
+          assert len(episode) == 4
+          telemetry = load_jsonl('/tmp/lab-ci/telemetry.jsonl')
+          assert telemetry and all(r['origin'] == 'real_lab' for r in telemetry)
+          print('lab smoke assertions ok')
+          PY
+      - name: Lab logs on failure
+        if: failure()
+        run: docker compose -f environment/lab/compose.yml -p cyberally-lab logs --no-color
+      - name: Teardown isolated lab
+        if: always()
+        run: docker compose -f environment/lab/compose.yml -p cyberally-lab down -v --remove-orphans
