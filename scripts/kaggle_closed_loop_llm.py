@@ -111,11 +111,12 @@ def main() -> int:
     p.add_argument("--pool-id", default="blue-scenario-pool-closed-loop")
     p.add_argument("--arch", default="fixed", choices=["fixed", "set", "hybrid"])
     p.add_argument("--training-rngs", type=int, nargs="+", default=[0])
-    p.add_argument("--train-seeds", type=int, nargs="+", default=[8465, 8466, 8467, 8468])
-    p.add_argument("--new-eval-seeds", type=int, nargs="+", default=[8417, 8418])
-    p.add_argument("--old-eval-seeds", type=int, nargs="+", default=[8419, 8420])
-    p.add_argument("--retention-seeds", type=int, nargs="+", default=[8421, 8422])
-    p.add_argument("--seed-offset-step", type=int, default=10)
+    # Defaults fit 20 generations with step=3 inside the 8201-8300 safe window.
+    p.add_argument("--train-seeds", type=int, nargs="+", default=[8201, 8202, 8203, 8204])
+    p.add_argument("--new-eval-seeds", type=int, nargs="+", default=[8205, 8206])
+    p.add_argument("--old-eval-seeds", type=int, nargs="+", default=[8207, 8208])
+    p.add_argument("--retention-seeds", type=int, nargs="+", default=[8209, 8210])
+    p.add_argument("--seed-offset-step", type=int, default=3)
     p.add_argument("--steps", type=int, default=400)
     p.add_argument("--threads", type=int, default=1)
     p.add_argument("--iters", type=int, default=6)
@@ -145,6 +146,16 @@ def main() -> int:
         retention=tuple(args.retention_seeds),
     )
     validate_seed_plan(plan)
+    # Preflight all shifted plans so a long Kaggle run fails fast, not mid-run.
+    for gen in range(1, args.generations + 1):
+        offset = (gen - 1) * args.seed_offset_step
+        shifted = SeedPlan(
+            train=tuple(s + offset for s in plan.train),
+            new_eval=tuple(s + offset for s in plan.new_eval),
+            old_eval=tuple(s + offset for s in plan.old_eval),
+            retention=tuple(s + offset for s in plan.retention),
+        )
+        validate_seed_plan(shifted)
     thresholds = GateThresholds(
         min_new_lower_bound=args.min_new_lower_bound,
         max_regression=args.max_regression,

@@ -113,10 +113,11 @@ python scripts/kaggle_closed_loop_llm.py \
   --mode run \
   --generations 3 \
   --candidates-per-generation 4 \
-  --train-seeds 8465 8466 8467 8468 \
-  --new-eval-seeds 8417 8418 \
-  --old-eval-seeds 8419 8420 \
-  --retention-seeds 8421 8422 \
+  --train-seeds 8201 8202 8203 8204 \
+  --new-eval-seeds 8205 8206 \
+  --old-eval-seeds 8207 8208 \
+  --retention-seeds 8209 8210 \
+  --seed-offset-step 3 \
   --iters 6 --eps-per-iter 4 --steps 400 \
   --out /kaggle/working/closed_loop_llm
 ```
