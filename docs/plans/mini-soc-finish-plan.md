@@ -1,7 +1,7 @@
 # Mini-SOC finish plan (solo, fast path)
 
 Date: 2026-12-28 (working plan). Owner: Sourav (solo).  
-Status: active. This replaces team-blocked coordination for the finish sprint.
+Status: complete (2026-12-29). This replaces team-blocked coordination for the finish sprint.
 
 ## Goal (definition of done)
 
@@ -29,23 +29,23 @@ Non-goals (cut): beating Lancer on held-out, autonomous destructive response, mu
 - [x] `frontend/src/App.jsx` defaults to Athena when available.
 - [x] `blue/model_catalog.py` recognizes `rnn_factorized_liquid` checkpoints.
 - [x] `blue/tests_blue/test_defender_blackbox.py` (passes).
-- [ ] Add a small "defender status" note in ConfigView (learned / confirmed regime caveat).
+- [x] Add a small "defender status" note in ConfigView (learned / confirmed regime caveat).
 - [x] Smoke-run dashboard path: Athena loads/runs via blackbox (`scripts/demo_learned_defender.py`, 50 steps, finite, seed 7629).
 
 ### Path B — Liquid (CfC) research path
 - [x] `blue/policies/liquid.py`: `CfCCell` + `LiquidFactorizedAgent` (factorized heads, learned time-constant decay).
 - [x] Wired: `bc.py --agent rnn_factorized_liquid`, eval_mappo/eval_rvs, catalog, defender.
 - [x] Shape/grad smoke verified.
-- [ ] Generate teacher demos (fresh seeds 8501+).
-- [ ] Train BC Liquid: same data/flags as Athena, only agent changes.
-- [ ] Evaluate vs GRU and GRU+age-features on Finite+Discovery fresh held-out; report CI (win = CI excludes 0).
-- [ ] If tie/null, record null and keep Athena as default.
+- [x] Generate teacher demos (fresh seeds 8501+): initial 8501–8512, replication 8601–8612, crossed study 8663–8686, big-GPU 8801–8832.
+- [x] Train BC Liquid: same data/flags as Athena, only agent changes; event-dt and fixed-dt arms, multi-seed replication.
+- [x] Evaluate vs GRU/Athena and event-dt vs fixed-dt on Finite+Discovery fresh held-out; report CI (win = CI excludes 0). Follow-ups: replication seeds 8631–8662, strengthen seeds 8711–8742, big-GPU seeds 8861–8876, plus 17.7M-param GPU run.
+- [x] If tie/null, record null and keep Athena as default. **Verdict: null.** All Liquid arms tie Athena in closed-loop native return; no event-time `dt` advantage; RL fine-tuning helps Liquid BC on Finite but still ties Athena; big model + heavy GPU load ties Athena; 3-generation evolution with credible gate rejects all generations (`final_promoted=null`). Full numbers: `docs/status/blue-session.md`.
 
 ### Mini-SOC lab path
 - [x] `red/attacks/` D6/S2 scaffold merged (SQLi, broken-auth, IDOR, XSS; loopback-only transport).
 - [x] `blue/lab_demo.py`: runs attacks -> rule decision -> audit JSONL; `--approve` executes `docker restart`.
-- [ ] Run against real Juice Shop container and capture audit JSONL.
-- [ ] Add dashboard/log view or simple report reader for lab JSONL (optional).
+- [x] Run against real Juice Shop container and capture audit JSONL (`runs/lab_demo_real.jsonl`, plus human-approved containment `runs/lab_demo_real_approved.jsonl` showing confirmed SQLi and approved `docker restart`).
+- [x] Add dashboard/log view or simple report reader for lab JSONL (`LabView.jsx` + `/api/lab-log`, already wired into the dashboard; see commit `731ce00`).
 
 ## Commands
 
@@ -74,3 +74,12 @@ docker run --rm -p 3000:3000 bkimminich/juice-shop
 ## Honest evidence note
 
 Learned CAGE4 checkpoints are trained on the CAGE4 observation/action space. They defend directly in CAGE4 sim mode (black-box swap). Juice Shop lab emits HTTP/attack events; a feature mapper is required before a CAGE4-trained model can drive lab actions. v1 lab mode uses rule decisions for real actuation and keeps learned defenders as the sim brain / shadow — this is the safe claim.
+
+## Final verification (2026-12-29)
+
+- `ConfigView` now displays a **Defender status** note: Athena is labeled the default learned behavior-cloning defender with its confirmed Finite Red gain and Discovery/Random caveats; Liquid/event-dt is labeled an unconfirmed research arm with null closed-loop results; other learned arms are labeled exploratory; baselines are labeled rule/negative controls.
+- `cd frontend && npm run build` succeeded (1966 modules, bundle `index-CrLP0siO.js`); the built bundle contains the defender-status copy.
+- Focused tests: `test_defender_blackbox.py`, `test_factorized_agent.py`, `test_dashboard_control.py`, `test_dashboard_blue_trace.py`, `test_dashboard_llm_trace.py` -> **21 passed**; `test_liquid_architecture.py` -> **5 passed**.
+- Black-box sim smoke: `scripts/demo_learned_defender.py --defender bc_fact_attn1_20261002/0 --red finite --seed 7629 --steps 50` loaded Athena, ran 49 steps, `cumulative_reward=-15.00`.
+- Dashboard API smoke: `/api/models` returned 144 models, with Athena compatible and both bundled Liquid models (`bc_liquid_cfc_real_s0/0`, `bc_liquid_cfc_s0/0`) compatible; `/api/lab-log` returned the 3 existing `runs/lab_demo*.jsonl` records; built frontend index was served.
+- **Final verdict:** mini-SOC sim demo + real-lab audit path + black-box defender swap are complete. Liquid/event-dt/big-GPU Liquid/evolution research is null and recorded in `docs/status/blue-session.md`; keep Athena as default and do not promote Liquid/evolution from these studies. Team-wide `updated-task-list-20261216.md` items remain blocked or cut for this solo finish sprint.

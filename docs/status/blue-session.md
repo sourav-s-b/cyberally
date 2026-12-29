@@ -1,5 +1,27 @@
 # Blue session update
 
+## Mini-SOC finish sprint completed (2026-12-29)
+
+- Added the **Defender status** note to `frontend/src/components/ConfigView.jsx`:
+  Athena is the default learned BC defender (confirmed Finite Red win,
+  Discovery/Random caveats, not universal); Liquid/event-dt is an
+  unconfirmed research arm with null closed-loop results; other learned
+  arms are exploratory; baselines are rule/negative controls.
+- Marked `docs/plans/mini-soc-finish-plan.md` complete, including the null
+  Liquid/event-dt/big-GPU/evolution verdicts and the already-captured real
+  Juice Shop audit runs (`runs/lab_demo_real.jsonl`,
+  `runs/lab_demo_real_approved.jsonl`) plus `LabView`/`/api/lab-log`.
+- Validation: `npm run build` succeeded (1966 modules, bundle
+  `index-CrLP0siO.js`); focused dashboard/defender/factorized tests 21
+  passed; Liquid architecture tests 5 passed; Athena black-box sim smoke
+  (`--red finite --seed 7629 --steps 50`) ran 49 steps with return -15.00;
+  live dashboard `/api/models` returned 144 models (Athena and both bundled
+  Liquid checkpoints compatible), `/api/lab-log` returned all 3 lab JSONL
+  records, and the built frontend index was served.
+- Default defender remains Athena `bc_fact_attn1_20261002/0`; weights stay
+  outside Git. Remaining team-wide task-list items are blocked or cut for
+  this solo finish sprint.
+
 ## Liquid follow-ups, big GPU Liquid, and large evolution results (2026-12-29)
 
 All four follow-up Kaggle kernels report `COMPLETE` (three CPU, one GPU),

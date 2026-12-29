@@ -111,6 +111,27 @@ const SHORTLIST_CARDS = [
 
 const SHORTLIST_ORDER = SHORTLIST_CARDS.map((card) => card.id);
 
+const ATHENA_ID = 'bc_fact_attn1_20261002/0';
+
+const ATHENA_STATUS = 'Default defender: Athena is a learned behavior-cloning policy (factorized + attention). It has a confirmed held-out win on Finite Red (+30.25 vs Lancer, +19.50 vs guard), but ties Discovery and loses to the guard on Random (-5.89) — it is not universal.';
+
+const LIQUID_STATUS = 'Liquid / event-time CfC is an unconfirmed research arm. Multi-seed replication, a stronger event-dt study, and a 17.7M-parameter GPU run all tied Athena in closed-loop native return, and the event-time dt mechanism showed no closed-loop advantage.';
+
+function defenderStatus({ isBaseline, modelId, selectedModel }) {
+  if (isBaseline) {
+    return 'Baseline control: a rule-based Lancer-style policy or negative control. Not learned; keep it as the safety floor and reference against learned defenders.';
+  }
+  if (modelId === ATHENA_ID) {
+    return ATHENA_STATUS;
+  }
+  const isLiquid = selectedModel?.agent_type === 'rnn_factorized_liquid'
+    || selectedModel?.architecture?.includes('Liquid');
+  if (isLiquid) {
+    return LIQUID_STATUS;
+  }
+  return 'Learned catalog model. Only Athena has a confirmed held-out win in the Finite Red regime; the other learned arms (RL / harness, Liquid CfC, SetActor, RvS, IQL, hybrids) remain exploratory and unconfirmed.';
+}
+
 function ChoiceCard({ selected, disabled, icon: Icon, name, detail, tone, onClick }) {
   return (
     <button
@@ -175,6 +196,12 @@ export default function ConfigView({
 
   const bluePolicy = isBaseline ? config.baseline : config.modelId;
   const statusNote = modelsError || modelsNotice;
+  const selectedModel = matches.find((model) => model.id === config.modelId);
+  const defenderStatusText = defenderStatus({
+    isBaseline,
+    modelId: config.modelId,
+    selectedModel,
+  });
 
   const launch = async () => {
     if (!bluePolicy) {
@@ -307,6 +334,14 @@ export default function ConfigView({
                 <p>{statusNote}</p>
               </div>
             ) : null}
+
+            <div className="rounded-xl border border-line bg-surface-2 px-4 py-3 text-xs leading-relaxed text-muted">
+              <div className="flex items-center gap-2 font-semibold text-ink">
+                <Info size={14} className="shrink-0" />
+                <span>Defender status</span>
+              </div>
+              <p className="mt-1.5">{defenderStatusText}</p>
+            </div>
           </div>
         </Panel>
 
