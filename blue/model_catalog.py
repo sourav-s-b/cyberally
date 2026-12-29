@@ -496,6 +496,8 @@ def catalog() -> list[dict]:
                                     and len(key.split(".")) > 3})
             if attention_layers:
                 architecture += f" + {attention_layers}-layer slot attention"
+            slot_emb = (int(state["slot_enc.weight"].shape[0])
+                        if "slot_enc.weight" in state else 32)
             bilinear_history = int(any(
                 key.startswith("history_proj.") for key in keys))
             if bilinear_history:
@@ -528,6 +530,9 @@ def catalog() -> list[dict]:
                 "architecture": architecture,
                 "agent_type": agent_type,
                 "hidden_dim": int(first.shape[0]),
+                "slot_emb": slot_emb,
+                "attn_heads": int(run_meta.get("attn_heads", 4)),
+                "attn_ff": int(run_meta.get("attn_ff", 128)),
                 "temporal_features": groups or [],
                 "include_root_session": includes_root,
                 "return_conditioned": has_rtg,

@@ -1,0 +1,16 @@
+{
+  "id": "souravsreekumar02/cyberally-big-liquid-gpu",
+  "title": "Cyberally Big Liquid GPU",
+  "code_file": "run.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "dataset_sources": [
+    "souravsreekumar02/cyberally-liquid-study-code"
+  ],
+  "competition_sources": [],
+  "kernel_sources": []
+}

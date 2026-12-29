@@ -78,6 +78,9 @@ def load_catalog_defender(model: dict, *, seed: int, env_info: dict, root: Path 
             env_info=env_info,
             agent_type=model["agent_type"],
             attn_layers=model["attention_layers"],
+            slot_emb=model.get("slot_emb", 32),
+            attn_heads=model.get("attn_heads", 4),
+            attn_ff=model.get("attn_ff", 128),
             bilinear_history=model.get("bilinear_history", 0),
             event_dt=model.get("event_dt", False))
     return policy, model["label"]

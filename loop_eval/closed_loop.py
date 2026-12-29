@@ -68,12 +68,26 @@ class SeedPlan:
 
 @dataclass(frozen=True)
 class GateThresholds:
-    """Predeclared promotion gate. All values are native-return points."""
+    """Predeclared promotion gate. All values are native-return points.
+
+    ``retention_gate`` selects how the retention suite rejects:
+    ``mean`` (legacy) rejects whenever the point mean falls more than
+    ``max_regression``; ``credible`` rejects only when the point mean is
+    beyond ``max_regression`` AND the pooled bootstrap 95% upper bound is
+    below zero (practical and statistical evidence of regression).
+    """
 
     min_new_lower_bound: float = 0.0
     max_regression: float = 10.0  # old/retention may not fall more than this
     bootstrap_reps: int = 10000
     bootstrap_seed: int = 20261025
+    retention_gate: str = "mean"
+
+    def __post_init__(self) -> None:
+        if self.retention_gate not in ("mean", "credible"):
+            raise ValueError(
+                "retention_gate must be 'mean' or 'credible', got "
+                f"{self.retention_gate!r}")
 
 
 def validate_seed_plan(plan: SeedPlan) -> None:
@@ -201,12 +215,34 @@ def paired_suite_stats(report: dict, seeds: tuple[int, ...],
     ix = rng.integers(0, len(pooled), size=(thresholds.bootstrap_reps, len(pooled)))
     means = pooled[ix].mean(axis=1)
     lo, hi = (float(v) for v in np.quantile(means, [0.025, 0.975]))
+    by_red = {}
+    for i, red in enumerate(RED_REGIMES):
+        vals = per_red[red]
+        if len(vals):
+            rng_r = np.random.default_rng(thresholds.bootstrap_seed + i + 1)
+            ix_r = rng_r.integers(0, len(vals),
+                                  size=(thresholds.bootstrap_reps, len(vals)))
+            means_r = vals[ix_r].mean(axis=1)
+            lo_r, hi_r = (float(v) for v in
+                          np.quantile(means_r, [0.025, 0.975]))
+            win_r = float((vals > 0).mean())
+        else:
+            lo_r = hi_r = 0.0
+            win_r = 0.0
+        by_red[red] = {
+            "n_pairs": int(len(vals)),
+            "mean": float(vals.mean()) if len(vals) else 0.0,
+            "win_fraction": win_r,
+            "bootstrap_95": [lo_r, hi_r],
+            "deltas": [float(v) for v in vals],
+        }
     return {
         "n_pairs": int(len(pooled)),
         "mean": float(pooled.mean()),
         "win_fraction": float((pooled > 0).mean()),
         "bootstrap_95": [lo, hi],
         "by_red_mean": {red: float(x.mean()) for red, x in per_red.items()},
+        "by_red": by_red,
     }
 
 
@@ -221,10 +257,19 @@ def promotion_decision(new: dict, old: dict, retention: dict,
     if old["mean"] < -thresholds.max_regression:
         reasons.append(
             f"old-suite regression {old['mean']:.2f} < -{thresholds.max_regression:.2f}")
-    if retention["mean"] < -thresholds.max_regression:
-        reasons.append(
-            f"retention regression {retention['mean']:.2f} < "
-            f"-{thresholds.max_regression:.2f}")
+    if thresholds.retention_gate == "mean":
+        if retention["mean"] < -thresholds.max_regression:
+            reasons.append(
+                f"retention regression {retention['mean']:.2f} < "
+                f"-{thresholds.max_regression:.2f}")
+    else:
+        ci = retention.get("bootstrap_95")
+        if (retention["mean"] < -thresholds.max_regression
+                and ci is not None and ci[1] < 0):
+            reasons.append(
+                f"credible retention regression {retention['mean']:.2f} < "
+                f"-{thresholds.max_regression:.2f} with 95% upper bound "
+                f"{ci[1]:.2f} < 0")
     promote = not reasons
     return {
         "decision": "promote" if promote else "reject",
@@ -409,6 +454,7 @@ def run_evolution(*, cycle_prefix: str, pool_id: str, generations: int,
                   llm_models: tuple[str, ...] | list[str] = (),
                   init_model_dir: str | Path | None = None,
                   stop_on_reject: bool = False,
+                  seed_offset_step: int = 10,
                   run_cmd: Callable[[list[str]], None] | None = None,
                   dry_run: bool = False) -> dict:
     """Run N closed-loop generations, carrying promoted checkpoints forward.
@@ -441,7 +487,7 @@ def run_evolution(*, cycle_prefix: str, pool_id: str, generations: int,
     attacker_pool_paths = dict(attacker_pool_paths or {})
 
     for gen in range(1, generations + 1):
-        plan = _offset_plan(base_plan, gen)
+        plan = _offset_plan(base_plan, gen, step=seed_offset_step)
         validate_seed_plan(plan)
         cycle_id = f"{cycle_prefix}-g{gen}"
         attacker_spec = {
@@ -526,8 +572,15 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--eps-per-iter", type=int, default=4)
     p.add_argument("--min-new-lower-bound", type=float, default=0.0)
     p.add_argument("--max-regression", type=float, default=10.0)
+    p.add_argument("--retention-gate", choices=("mean", "credible"),
+                   default="mean",
+                   help="retention rejection rule: legacy point-mean or "
+                        "practically+statistically credible regression")
     p.add_argument("--bootstrap-reps", type=int, default=10000)
     p.add_argument("--bootstrap-seed", type=int, default=20261025)
+    p.add_argument("--seed-offset-step", type=int, default=10,
+                   help="Per-generation seed shift (default +10; must keep "
+                        "all shifted suites disjoint and unprotected)")
     p.add_argument("--manifest-dir", default="blue/results/closed_loop")
     p.add_argument("--dry-run", action="store_true",
                    help="Plan/write manifests and command lines without running training/eval.")
@@ -543,7 +596,8 @@ def main(argv: list[str] | None = None) -> int:
         min_new_lower_bound=args.min_new_lower_bound,
         max_regression=args.max_regression,
         bootstrap_reps=args.bootstrap_reps,
-        bootstrap_seed=args.bootstrap_seed)
+        bootstrap_seed=args.bootstrap_seed,
+        retention_gate=args.retention_gate)
     if args.mode == "evolve":
         evo = run_evolution(
             cycle_prefix=args.cycle_prefix,
@@ -565,6 +619,7 @@ def main(argv: list[str] | None = None) -> int:
             llm_models=tuple(args.llm_models),
             init_model_dir=args.init_model_dir,
             stop_on_reject=args.stop_on_reject,
+            seed_offset_step=args.seed_offset_step,
             dry_run=args.dry_run)
         print(json.dumps({"status": evo["status"],
                           "generations": len(evo["rounds"]),

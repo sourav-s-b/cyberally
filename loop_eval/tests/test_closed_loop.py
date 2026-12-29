@@ -335,3 +335,69 @@ def test_source_commit_fallback_without_git(monkeypatch):
     assert cl.source_commit() == "envsha"
     monkeypatch.delenv("CYBERALLY_SOURCE_COMMIT", raising=False)
     assert cl.source_commit() == "unknown"
+
+
+def test_paired_stats_include_per_red_breakdowns():
+    rep = _report([5, 5], [5, 5], [5, 5])
+    stats = cl.paired_suite_stats(rep, (8417, 8418),
+                                  cl.GateThresholds(bootstrap_reps=200))
+    assert stats["n_pairs"] == 4
+    assert set(stats["by_red"]) == {"discovery", "finite"}
+    for red in ("discovery", "finite"):
+        assert stats["by_red"][red]["n_pairs"] == 2
+        assert stats["by_red"][red]["mean"] == pytest.approx(5.0)
+        assert len(stats["by_red"][red]["deltas"]) == 2
+
+
+def test_credible_retention_gate_requires_significant_and_large_regression():
+    new = {"mean": 8.0, "bootstrap_95": [1.0, 15.0]}
+    old = {"mean": 0.0, "bootstrap_95": [-5.0, 5.0]}
+    uncertain_ret = {"mean": -19.25, "bootstrap_95": [-36.0, 4.75]}
+    credible_ret = {"mean": -19.25, "bootstrap_95": [-36.0, -2.0]}
+
+    mean_t = cl.GateThresholds(retention_gate="mean")
+    credible_t = cl.GateThresholds(retention_gate="credible")
+    assert cl.promotion_decision(
+        new, old, uncertain_ret, mean_t)["decision"] == "reject"
+    # Point mean is below -10 but the CI still overlaps none of the gain:
+    # only practical + statistical evidence rejects under 'credible'.
+    assert cl.promotion_decision(
+        new, old, uncertain_ret, credible_t)["decision"] == "promote"
+    rejected = cl.promotion_decision(
+        new, old, credible_ret, credible_t)
+    assert rejected["decision"] == "reject"
+    assert "credible retention regression" in rejected["rationale"]
+    # A small but statistically certain regression is not practically large.
+    small_ret = {"mean": -5.0, "bootstrap_95": [-6.0, -4.0]}
+    assert cl.promotion_decision(
+        new, old, small_ret, credible_t)["decision"] == "promote"
+
+
+def test_gate_thresholds_reject_unknown_retention_gate():
+    with pytest.raises(ValueError, match="retention_gate"):
+        cl.GateThresholds(retention_gate="bogus")
+
+
+def test_offset_plan_custom_step_and_evolution_threading(monkeypatch, tmp_path):
+    plan2 = cl._offset_plan(_plan(), 2, step=30)
+    assert plan2.train == (8495, 8496)
+    assert plan2.new_eval == (8447, 8448)
+    cl.validate_seed_plan(plan2)
+
+    seen = []
+    monkeypatch.setattr(cl, "source_commit", lambda: "deadbeef")
+
+    def fake_run_cycle(*, cycle_id, generation, **kw):
+        seen.append(generation["seed_plan"])
+        return {"status": "rejected", "promoted": None,
+                "generation": generation}
+
+    monkeypatch.setattr(cl, "run_cycle", fake_run_cycle)
+    cl.run_evolution(
+        cycle_prefix="demo", pool_id="pool", generations=2,
+        base_plan=_plan(), arch="fixed", training_rngs=(0,),
+        thresholds=cl.GateThresholds(), scorer="s.pkl", steps=10,
+        threads=1, iters=1, eps_per_iter=2, manifest_dir=tmp_path,
+        seed_offset_step=30, dry_run=True)
+    assert seen[0]["train"] == [8465, 8466]
+    assert seen[1]["train"] == [8495, 8496]

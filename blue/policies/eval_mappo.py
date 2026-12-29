@@ -43,7 +43,8 @@ class GreedyCheckpointPolicy:
 
     def __init__(self, ckpt_dir, hidden_dim=64, env_info=None,
                  agent_type="rnn", attn_layers=0, reset_interval=0,
-                 bilinear_history=0, event_dt=False):
+                 bilinear_history=0, event_dt=False, slot_emb=32,
+                 attn_heads=4, attn_ff=128, device="cpu"):
         """reset_interval: zero the carried GRU hidden every K per-agent
         steps (V6 hidden-refresh ablation). 0 = never (legacy rollout);
         1 = memoryless scoring, the no-retraining GRU-vs-feedforward test:
@@ -57,6 +58,11 @@ class GreedyCheckpointPolicy:
                 "blue_eval_mappo needs the train venv (torch + EPyMARL .pth link): "
                 f"{e}")
         self._th = th
+        if str(device) == "auto":
+            device = "cuda" if th.cuda.is_available() else "cpu"
+        self.device = th.device(device)
+        if self.device.type == "cuda" and not th.cuda.is_available():
+            raise RuntimeError(f"CUDA device {device!r} requested but unavailable")
         if env_info is None:
             probe = wrapper.CC4MARLEnv(steps=400)
             env_info = probe.get_env_info()
@@ -65,7 +71,8 @@ class GreedyCheckpointPolicy:
         input_shape = self.obs_dim
         args = SN(hidden_dim=hidden_dim, n_actions=self.n_actions,
                   n_agents=self.n_agents, use_rnn=True,
-                  attn_layers=attn_layers, bilinear_history=bilinear_history)
+                  attn_layers=attn_layers, bilinear_history=bilinear_history,
+                  slot_emb=slot_emb, attn_heads=attn_heads, attn_ff=attn_ff)
         if agent_type == "rnn_factorized":
             from blue.policies import factorized
             agent_REGISTRY["rnn_factorized"] = (
@@ -79,6 +86,7 @@ class GreedyCheckpointPolicy:
                         map_location="cpu", weights_only=True)
         missing, unexpected = self.agent.load_state_dict(state, strict=False), None
         assert not missing.missing_keys and not missing.unexpected_keys, missing
+        self.agent.to(self.device)
         self.agent.eval()
         self.reset_interval = int(reset_interval)
         self.event_dt = bool(event_dt)
@@ -88,7 +96,8 @@ class GreedyCheckpointPolicy:
 
     def reset(self):
         self.hidden = {
-            a: self._th.zeros(1, self.agent.args.hidden_dim)
+            a: self._th.zeros(1, self.agent.args.hidden_dim,
+                              device=self.device)
             for a in wrapper.BLUE_AGENTS
         }
         self.steps = {a: 0 for a in wrapper.BLUE_AGENTS}
@@ -103,20 +112,19 @@ class GreedyCheckpointPolicy:
             return 0
         if self.reset_interval > 0 and self.steps[agent] % self.reset_interval == 0:
             self.hidden[agent] = self._th.zeros(
-                1, self.agent.args.hidden_dim)
+                1, self.agent.args.hidden_dim, device=self.device)
         obs = np.concatenate(
             [env.get_obs_agent(i), np.eye(self.n_agents)[i]]).astype(np.float32)
         with self._th.no_grad():
+            x = self._th.from_numpy(obs).unsqueeze(0).to(self.device)
             if self.event_dt:
                 dt = float(max(1, self.steps[agent] - self.last_free[agent]))
-                logits, h = self.agent(self._th.from_numpy(obs).unsqueeze(0),
-                                       self.hidden[agent], dt=dt)
+                logits, h = self.agent(x, self.hidden[agent], dt=dt)
                 self.last_free[agent] = self.steps[agent]
             else:
-                logits, h = self.agent(self._th.from_numpy(obs).unsqueeze(0),
-                                       self.hidden[agent])
+                logits, h = self.agent(x, self.hidden[agent])
         self.hidden[agent] = h
-        masked = logits.squeeze(0).numpy()
+        masked = logits.squeeze(0).detach().cpu().numpy()
         masked[mask == 0] = -np.inf
         return int(np.argmax(masked))
 

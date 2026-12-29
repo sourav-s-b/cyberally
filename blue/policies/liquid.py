@@ -62,22 +62,30 @@ class LiquidFactorizedAgent(nn.Module):
         self.slot_feats = slot_width // N_SLOTS
         hidden = args.hidden_dim
         ctx = hidden + self.n_agents
+        slot_emb = int(getattr(args, "slot_emb", SLOT_EMB) or SLOT_EMB)
+        attn_heads = int(getattr(args, "attn_heads", 4) or 4)
+        attn_ff = int(getattr(args, "attn_ff", 128) or 128)
+        self.slot_emb = slot_emb
 
         self.fc1 = nn.Linear(input_shape, hidden)
         self.rnn = CfCCell(hidden, hidden)
-        self.slot_enc = nn.Linear(self.slot_feats, SLOT_EMB)
-        self.host_head = nn.Linear(SLOT_EMB + ctx, 1)
-        self.cmd_head = nn.Linear(SLOT_EMB + ctx, N_CMD)
+        self.slot_enc = nn.Linear(self.slot_feats, slot_emb)
+        self.host_head = nn.Linear(slot_emb + ctx, 1)
+        self.cmd_head = nn.Linear(slot_emb + ctx, N_CMD)
         self.global_head = nn.Linear(ctx, 2)
 
         self.bilinear_history = bool(int(getattr(args, "bilinear_history", 0) or 0))
         if self.bilinear_history:
-            self.history_proj = nn.Linear(hidden, SLOT_EMB)
+            self.history_proj = nn.Linear(hidden, slot_emb)
 
         self.attn_layers = int(getattr(args, "attn_layers", 0) or 0)
         if self.attn_layers > 0:
+            if slot_emb % attn_heads != 0:
+                raise ValueError(
+                    f"slot_emb {slot_emb} must be divisible by "
+                    f"attn_heads {attn_heads}")
             layer = nn.TransformerEncoderLayer(
-                d_model=SLOT_EMB, nhead=4, dim_feedforward=128,
+                d_model=slot_emb, nhead=attn_heads, dim_feedforward=attn_ff,
                 batch_first=True)
             self.slot_attn = nn.TransformerEncoder(
                 layer, num_layers=self.attn_layers)

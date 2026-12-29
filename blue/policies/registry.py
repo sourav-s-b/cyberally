@@ -59,7 +59,8 @@ def needs_torch(name):
 
 
 def _build_ckpt(name, ckpt_dir, hidden_dim=64, steps=400, attn_layers=0,
-                bilinear_history=0, **env_kwargs):
+                bilinear_history=0, slot_emb=32, attn_heads=4, attn_ff=128,
+                event_dt=False, device="cpu", **env_kwargs):
     """Greedy MAPPO-checkpoint policy; probe env sizes geometry from flags."""
     import blue.core.wrapper as wrapper
     if name == "rvs_ckpt":
@@ -80,8 +81,13 @@ def _build_ckpt(name, ckpt_dir, hidden_dim=64, steps=400, attn_layers=0,
                                    env_info=env_info,
                                    agent_type=_CKPT_AGENT[name],
                                    attn_layers=attn_layers,
+                                   slot_emb=slot_emb,
+                                   attn_heads=attn_heads,
+                                   attn_ff=attn_ff,
                                    bilinear_history=bilinear_history,
-                                   reset_interval=reset_interval)
+                                   event_dt=event_dt,
+                                   reset_interval=reset_interval,
+                                   device=device)
 
 
 def build(name, **overrides):

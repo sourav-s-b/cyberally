@@ -1,0 +1,16 @@
+{
+  "id": "souravsreekumar02/cyberally-eventdt-strengthen",
+  "title": "Cyberally EventDT Strengthen",
+  "code_file": "run.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "dataset_sources": [
+    "souravsreekumar02/cyberally-liquid-study-code"
+  ],
+  "competition_sources": [],
+  "kernel_sources": []
+}

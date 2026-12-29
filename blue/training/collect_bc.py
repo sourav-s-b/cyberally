@@ -32,9 +32,9 @@ def make_teacher(name, seed):
     raise ValueError(f"unknown teacher {name!r}")
 
 
-def collect_episode(seed, steps=400, teacher="rr"):
+def collect_episode(seed, steps=400, teacher="rr", red_agent="discovery"):
     env = wrapper.CC4MARLEnv(seed=seed, steps=steps, mask_mode="validity",
-                               **ENV_KW)
+                               red_agent=red_agent, **ENV_KW)
     env.reset(seed=seed)
     policy = make_teacher(teacher, seed)
     policy.reset()
@@ -61,13 +61,20 @@ def collect_episode(seed, steps=400, teacher="rr"):
     env.close()
     return {"obs": obs, "actions": actions, "masks": masks,
             "rewards": rewards, "seed": seed, "steps": int(tick + 1),
-            "teacher": teacher, "return": float(rewards.sum())}
+            "teacher": teacher, "red_agent": red_agent,
+            "return": float(rewards.sum())}
 
 
 def _collect_task(job):
-    """Picklable (seed, steps, teacher) unit for fork-parallel collection."""
-    seed, steps, teacher = job
-    return collect_episode(seed, steps=steps, teacher=teacher)
+    """Picklable (seed, steps, teacher[, red_agent]) unit for fork-parallel
+    collection."""
+    if len(job) == 4:
+        seed, steps, teacher, red_agent = job
+    else:
+        seed, steps, teacher = job
+        red_agent = "discovery"
+    return collect_episode(seed, steps=steps, teacher=teacher,
+                           red_agent=red_agent)
 
 
 def main():
@@ -84,6 +91,9 @@ def main():
     parser.add_argument("--mix", type=str, default=None,
                         help="comma-separated teachers cycled over seeds, "
                              "e.g. 'lancer_v2,rr,masked_random'")
+    parser.add_argument("--red-mix", type=str, default=None,
+                        help="comma-separated red opponents cycled over seeds "
+                             "(e.g. 'discovery,finite'); default discovery")
     parser.add_argument("--workers", type=int, default=1,
                         help="fork-parallel workers over seeds (Phase C; "
                              "heuristic teachers need no torch, env is "
@@ -92,7 +102,11 @@ def main():
     cli = parser.parse_args()
 
     teachers = cli.mix.split(",") if cli.mix else [cli.teacher]
-    jobs = [(s, cli.steps, teachers[k % len(teachers)])
+    reds = (cli.red_mix.split(",") if cli.red_mix else ["discovery"])
+    # Cross teachers and reds so equal-length lists do not lock each teacher
+    # to one opponent (e.g. lancer/discovery + rr/finite only).
+    jobs = [(s, cli.steps, teachers[k % len(teachers)],
+             reds[(k // len(teachers)) % len(reds)])
             for k, s in enumerate(cli.seeds)]
     if cli.workers > 1:
         import concurrent.futures as cf
@@ -123,6 +137,7 @@ def main():
     np.savez_compressed(cli.out, obs=obs, actions=actions, masks=masks,
                         rewards=rewards, lengths=np.array(lengths))
     meta = {"seeds": cli.seeds, "teachers": [e["teacher"] for e in episodes],
+            "red_agents": [e["red_agent"] for e in episodes],
             "returns": [e["return"] for e in episodes],
             "lengths": lengths, "obs_dim": obs_dim,
             "n_actions": n_actions, "temporal_features": list(ENV_KW["temporal_features"])}

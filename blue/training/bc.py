@@ -60,6 +60,20 @@ def main():
                              "(event-time CfC training; busy ticks skipped)")
     parser.add_argument("--threads", type=int, default=1,
                         help="torch CPU threads for this process")
+    parser.add_argument("--device", default="auto",
+                        choices=("auto", "cpu", "cuda"),
+                        help="train on CPU or CUDA (auto uses CUDA if built "
+                             "and available)")
+    parser.add_argument("--slot-emb", type=int, default=32,
+                        help="slot embedding width for factorized/Liquid "
+                             "attention and heads (default 32)")
+    parser.add_argument("--attn-heads", type=int, default=4,
+                        help="attention heads when attn_layers > 0")
+    parser.add_argument("--attn-ff", type=int, default=128,
+                        help="feed-forward width in each slot-attention layer")
+    parser.add_argument("--grad-checkpoint", action="store_true",
+                        help="checkpoint the recurrent step (recompute in "
+                             "backward) to fit large GPU models without OOM")
     parser.add_argument("--out", default=None)
     cli = parser.parse_args()
     if cli.event_dt and cli.agent != "rnn_factorized_liquid":
@@ -68,6 +82,22 @@ def main():
     import torch as th
     from torch.utils.data import TensorDataset
     th.set_num_threads(max(1, cli.threads))
+    if cli.device == "cuda":
+        if not th.cuda.is_available():
+            raise SystemExit("--device cuda requested but CUDA is unavailable")
+        device = th.device("cuda")
+    elif cli.device == "cpu":
+        device = th.device("cpu")
+    else:
+        device = th.device("cuda" if th.cuda.is_available() else "cpu")
+    if device.type == "cuda":
+        th.cuda.manual_seed_all(cli.seed)
+        th.cuda.reset_peak_memory_stats(device)
+        print(f"[device] cuda name={th.cuda.get_device_name(device)} "
+              f"mem_total={th.cuda.get_device_properties(device).total_memory/2**30:.1f}GiB",
+              flush=True)
+    else:
+        print("[device] cpu", flush=True)
     th.manual_seed(cli.seed)
     np.random.seed(cli.seed)
 
@@ -110,8 +140,10 @@ def main():
 
     args = SN(hidden_dim=cli.hidden_dim, n_actions=n_actions, use_rnn=True,
               n_agents=n_agents, attn_layers=cli.attn_layers,
-              bilinear_history=cli.bilinear_history)
-    agent = agent_REGISTRY[cli.agent](obs_dim, args)
+              bilinear_history=cli.bilinear_history,
+              slot_emb=cli.slot_emb, attn_heads=cli.attn_heads,
+              attn_ff=cli.attn_ff)
+    agent = agent_REGISTRY[cli.agent](obs_dim, args).to(device)
     opt = th.optim.Adam(agent.parameters(), lr=cli.lr)
     # Inverse-sqrt class weights: the teacher is ~55% Sleep and exact
     # teacher-action prediction is hard (cross-slot argmax through a flat
@@ -122,7 +154,8 @@ def main():
                        minlength=n_actions).astype(np.float64)
     weight = th.from_numpy((1.0 / np.sqrt(freq + 1.0)).astype(np.float32))
     weight = weight * (n_actions / weight.sum())
-    loss_fn = th.nn.CrossEntropyLoss(weight=weight, reduction="none")
+    loss_fn = th.nn.CrossEntropyLoss(weight=weight.to(device),
+                                     reduction="none")
 
     torder = train_idx.copy()
     prog = logutil.Progress(cli.epochs)
@@ -133,26 +166,50 @@ def main():
     if use_aux and cli.agent not in ("rnn_factorized", "rnn_factorized_liquid"):
         raise SystemExit("--aux-host-weight needs a factorized agent")
     aux_fn = th.nn.CrossEntropyLoss(ignore_index=-100, reduction="none")
+
+    def _step(x, h, dt=None):
+        if use_aux:
+            return (agent.decompose(x, h) if dt is None
+                    else agent.decompose(x, h, dt=dt))
+        return agent(x, h) if dt is None else agent(x, h, dt=dt)
+
+    def _run_step(x, h, dt=None):
+        if not cli.grad_checkpoint:
+            return _step(x, h, dt)
+        # Non-reentrant checkpoint works even when x/h are initially
+        # leaves without grad; the parameters still receive gradients.
+        if not (x.requires_grad or h.requires_grad):
+            h = h.detach().requires_grad_(True)
+        if dt is None:
+            return th.utils.checkpoint.checkpoint(
+                lambda xx, hh: _step(xx, hh, None), x, h,
+                use_reentrant=False)
+        return th.utils.checkpoint.checkpoint(
+            lambda xx, hh, dd: _step(xx, hh, dd), x, h, dt,
+            use_reentrant=False)
+
     for epoch in range(1, cli.epochs + 1):
         np.random.shuffle(torder)
         tot_loss, tot_correct, tot_toks = 0.0, 0, 0
         for start in range(0, len(torder), cli.batch_seqs):
             idx = torder[start:start + cli.batch_seqs]
-            b_obs = seq_obs[idx]
-            b_act = seq_act[idx]
-            b_len = seq_len[idx]
+            b_obs = seq_obs[idx].to(device)
+            b_act = seq_act[idx].to(device)
+            b_len = seq_len[idx].to(device)
+            b_mask = seq_mask[idx].to(device)
             b, t, _ = b_obs.shape
-            h = th.zeros(b, cli.hidden_dim)
+            h = th.zeros(b, cli.hidden_dim, device=device)
             hh = h
-            in_episode = th.arange(t).unsqueeze(0) < b_len.unsqueeze(1)
-            free_bool = (seq_mask[idx].sum(-1) > 1) & in_episode
+            in_episode = (th.arange(t, device=device).unsqueeze(0)
+                          < b_len.unsqueeze(1))
+            free_bool = (b_mask.sum(-1) > 1) & in_episode
             if cli.event_dt:
                 # Event-time CfC: update only on free decision ticks, with
                 # dt = elapsed ticks since the previous decision (busy ticks
                 # are forced Sleep and carry no learning signal).
-                logits = th.zeros(b, t, n_actions)
-                hosts = th.zeros(b, t, 51) if use_aux else None
-                last_free = th.full((b,), -1, dtype=th.long)
+                logits = th.zeros(b, t, n_actions, device=device)
+                hosts = th.zeros(b, t, 51, device=device) if use_aux else None
+                last_free = th.full((b,), -1, dtype=th.long, device=device)
                 for step in range(t):
                     rows = th.nonzero(free_bool[:, step], as_tuple=False
                                       ).squeeze(1)
@@ -160,11 +217,12 @@ def main():
                         continue
                     dt = (float(step) - last_free[rows].float()).clamp(min=1.0)
                     if use_aux:
-                        q, h_new, hs, _, _ = agent.decompose(
+                        q, h_new, hs, _, _ = _run_step(
                             b_obs[rows, step], hh[rows], dt=dt)
                         hosts[rows, step] = hs
                     else:
-                        q, h_new = agent(b_obs[rows, step], hh[rows], dt=dt)
+                        q, h_new = _run_step(
+                            b_obs[rows, step], hh[rows], dt=dt)
                     hh[rows] = h_new
                     logits[rows, step] = q
                     last_free[rows] = step
@@ -173,17 +231,17 @@ def main():
                 hosts = [] if use_aux else None
                 for step in range(t):
                     if use_aux:
-                        q, hh, hs, _, _ = agent.decompose(b_obs[:, step], hh)
+                        q, hh, hs, _, _ = _run_step(b_obs[:, step], hh)
                         hosts.append(hs)
                     else:
-                        q, hh = agent(b_obs[:, step], hh)
+                        q, hh = _run_step(b_obs[:, step], hh)
                     logits.append(q)
                 logits = th.stack(logits, dim=1)  # (b, t, n_actions)
             # Zero the loss on busy ticks (mask sum<=1: teacher always Sleeps
             # there and obs shows pending) so Sleep-noise gradients cannot
             # drown the rare free-decision signal.
-            free = (seq_mask[idx].sum(-1) > 1).float()
-            mask = (in_episode.float() * free)
+            free = (b_mask.sum(-1) > 1).float()
+            mask = in_episode.float() * free
             # Guard the all-busy degenerate batch (never observed; would NaN).
             denom = mask.sum().clamp(min=1)
             loss = (loss_fn(logits.reshape(-1, n_actions),
@@ -205,7 +263,6 @@ def main():
                     host_toks += int(hmask.sum())
                     host_acc_term = (f" host-acc "
                                      f"{host_correct / max(host_toks, 1):.4f}")
-            opt.zero_grad()
             opt.zero_grad()
             loss.backward()
             th.nn.utils.clip_grad_norm_(agent.parameters(), 10.0)
@@ -230,16 +287,19 @@ def main():
             v_loss, v_toks = 0.0, 0
             for start in range(0, len(val_idx), cli.batch_seqs):
                 idx = val_idx[start:start + cli.batch_seqs]
-                b_obs = seq_obs[idx]
-                b_act = seq_act[idx]
-                b_len = seq_len[idx]
+                b_obs = seq_obs[idx].to(device)
+                b_act = seq_act[idx].to(device)
+                b_len = seq_len[idx].to(device)
+                b_mask = seq_mask[idx].to(device)
                 b, t, _ = b_obs.shape
-                hh = th.zeros(b, cli.hidden_dim)
-                in_episode = th.arange(t).unsqueeze(0) < b_len.unsqueeze(1)
+                hh = th.zeros(b, cli.hidden_dim, device=device)
+                in_episode = (th.arange(t, device=device).unsqueeze(0)
+                              < b_len.unsqueeze(1))
                 if cli.event_dt:
-                    logits = th.zeros(b, t, n_actions)
-                    last_free = th.full((b,), -1, dtype=th.long)
-                    free_bool = (seq_mask[idx].sum(-1) > 1) & in_episode
+                    logits = th.zeros(b, t, n_actions, device=device)
+                    last_free = th.full((b,), -1, dtype=th.long,
+                                        device=device)
+                    free_bool = (b_mask.sum(-1) > 1) & in_episode
                     for step in range(t):
                         rows = th.nonzero(free_bool[:, step], as_tuple=False
                                           ).squeeze(1)
@@ -257,8 +317,8 @@ def main():
                         q, hh = agent(b_obs[:, step], hh)
                         logits.append(q)
                     logits = th.stack(logits, dim=1)
-                free = (seq_mask[idx].sum(-1) > 1).float()
-                mask = (in_episode.float() * free)
+                free = (b_mask.sum(-1) > 1).float()
+                mask = in_episode.float() * free
                 denom = mask.sum().clamp(min=1)
                 vl = (loss_fn(logits.reshape(-1, n_actions),
                               b_act.reshape(-1)).reshape(b, t)
@@ -278,6 +338,12 @@ def main():
               f"(best {stopper.best if stopper.best is not None else float('nan'):.4f} "
               f"@{stopper.best_epoch}) "
               f"{prog.line(epoch)}", flush=True)
+        if device.type == "cuda":
+            print(f"  [gpu] epoch={epoch} "
+                  f"alloc_mb={th.cuda.memory_allocated(device)/1024**2:.0f} "
+                  f"peak_alloc_mb={th.cuda.max_memory_allocated(device)/1024**2:.0f} "
+                  f"peak_reserved_mb={th.cuda.max_memory_reserved(device)/1024**2:.0f}",
+                  flush=True)
         if stopper.update(epoch, val_loss, agent):
             print(f"early stop at epoch {epoch} "
                   f"(best val {stopper.best:.4f} @{stopper.best_epoch})",
@@ -293,7 +359,19 @@ def main():
                       .strftime("%Y%m%dT%H%M%SZ"))
     ckpt_dir = os.path.join(out, "0")
     os.makedirs(ckpt_dir, exist_ok=True)
-    th.save(agent.state_dict(), os.path.join(ckpt_dir, "agent.th"))
+
+    def to_cpu(obj):
+        if isinstance(obj, th.Tensor):
+            return obj.detach().cpu()
+        if isinstance(obj, dict):
+            return {k: to_cpu(v) for k, v in obj.items()}
+        if isinstance(obj, list):
+            return [to_cpu(v) for v in obj]
+        if isinstance(obj, tuple):
+            return tuple(to_cpu(v) for v in obj)
+        return obj
+
+    th.save(to_cpu(agent.state_dict()), os.path.join(ckpt_dir, "agent.th"))
     # Full resume quad: EPyMARL load_models also restores critic.th and
     # both Adam states, so save a fresh critic (matching training geometry)
     # plus initial optimiser states. Fine-tune re-learns the value head.
@@ -313,19 +391,35 @@ def main():
     # 1e-3 lr would otherwise override the fine-tune --lr on resume).
     save_agent_opt = th.optim.Adam(agent.parameters(), lr=cli.opt_lr)
     save_critic_opt = th.optim.Adam(critic.parameters(), lr=cli.opt_lr)
-    th.save(critic.state_dict(), os.path.join(ckpt_dir, "critic.th"))
-    th.save(save_agent_opt.state_dict(),
+    th.save(to_cpu(critic.state_dict()), os.path.join(ckpt_dir, "critic.th"))
+    th.save(to_cpu(save_agent_opt.state_dict()),
             os.path.join(ckpt_dir, "agent_opt.th"))
-    th.save(save_critic_opt.state_dict(),
+    th.save(to_cpu(save_critic_opt.state_dict()),
             os.path.join(ckpt_dir, "critic_opt.th"))
+    gpu_stats = {}
+    if device.type == "cuda":
+        gpu_stats = {
+            "cuda_device_name": th.cuda.get_device_name(device),
+            "gpu_peak_allocated_mb": round(
+                th.cuda.max_memory_allocated(device) / 1024**2, 1),
+            "gpu_peak_reserved_mb": round(
+                th.cuda.max_memory_reserved(device) / 1024**2, 1),
+        }
     with open(os.path.join(out, "bc_manifest.json"), "w") as f:
         json.dump({"demos": cli.demos, "epochs": cli.epochs, "lr": cli.lr,
                    "opt_lr": cli.opt_lr, "agent": cli.agent,
                    "aux_host_weight": cli.aux_host_weight,
                    "attn_layers": cli.attn_layers,
+                   "attn_heads": cli.attn_heads,
+                   "attn_ff": cli.attn_ff,
+                   "slot_emb": cli.slot_emb,
                    "bilinear_history": cli.bilinear_history,
                    "hidden_dim": cli.hidden_dim, "seed": cli.seed,
                    "event_dt": bool(cli.event_dt),
+                   "grad_checkpoint": bool(cli.grad_checkpoint),
+                   "device": str(device),
+                   **gpu_stats,
+                   "elapsed_s": round(prog.elapsed(), 1),
                    "weighted": True,
                    "val_frac": cli.val_frac, "val_seed": cli.val_seed,
                    "val_eps": [int(e) for e in val_eps],
