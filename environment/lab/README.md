@@ -106,8 +106,11 @@ To exercise container restart through the policy path, run the D7 command with
 
 - `attacker_net` `10.200.10.0/24` (internal): only `attacker` (`10.200.10.10`)
   and the dual-homed proxy (`10.200.10.2`).
-- `app_net` `10.200.20.0/24` (internal): only the proxy (`10.200.20.2`) and
-  Juice Shop (`10.200.20.10`). Juice Shop has no published host port.
+- `app_net` `10.200.20.0/24` (internal): proxy (`10.200.20.2`), application
+  defender (`10.200.20.3`) and Juice Shop (`10.200.20.10`). Juice Shop has no
+  published host port.
+- Request path: `attacker -> proxy (network tier) -> app-defender (application
+  tier) -> juice-shop`.
 - Juice Shop uses its embedded SQLite database inside the app container; there
   is intentionally no separate unused DB container/network. The DB data lives
   in the app zone and is destroyed by `down -v`/recreate.
@@ -118,6 +121,27 @@ To exercise container restart through the policy path, run the D7 command with
   while proxy egress fails (`Network is unreachable`). Live-checked via
   `egress-check` on Juice Shop and an explicit proxy fetch test.
 - `docker compose down -v && up --build` is the D5 reset/recreate operation.
+
+## Two-tier defense + SOC connection
+
+- **Network tier (`environment/lab/proxy.py` + `network_defender.py`)**:
+  sees source IP, method/path/status metadata and request rates. It can
+  throttle/block IPs, detect burst/error/scan patterns, and accept app-tier
+  threat signals over `POST /__lab/app-signal`.
+- **Application tier (`environment/lab/app_defender.py`)**: inspects decoded
+  path/query/body/header fields and blocks obvious SQLi/XSS/malformed-token/
+  cross-user object access patterns before they reach Juice Shop. It emits
+  structured defense events and sends `app_to_network` signals to the proxy.
+- **Connection**: app detection -> proxy signal -> network block escalation;
+  network block/throttle signal -> app defender records/restricts as configured.
+  Both layers write `lab-defense-event-v1` JSONL logs.
+- **SOC correlation (`environment.lab.soc`)**: merges network/app JSONL streams
+  into incidents (`contained`/cross-layer/action timeline). Dashboard reads this
+  via `/api/lab-defense`.
+
+This is a small demo defense layer, not a production WAF/IDS. The app defender
+uses explicit rules for the lab's D6 attack classes; it is not a claim of broad
+web-application coverage.
 
 ## Live results recorded on 2026-12-29
 

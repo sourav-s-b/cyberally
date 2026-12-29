@@ -12,6 +12,7 @@ outside loopback/private lab networking.
 from __future__ import annotations
 
 import argparse
+import ipaddress
 import json
 import threading
 import time
@@ -21,8 +22,17 @@ from collections import defaultdict, deque
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable, Mapping
 from urllib.parse import urlsplit
+
+try:
+    from .defense_events import (DefenseEventLog, make_event, new_event_id,
+                                 sanitize_path)
+    from .network_defender import NetworkDefender, NetworkDefenderConfig
+except ImportError:  # flat Docker image / script execution
+    from defense_events import (DefenseEventLog, make_event, new_event_id,
+                                sanitize_path)
+    from network_defender import NetworkDefender, NetworkDefenderConfig
 
 HOP_BY_HOP = frozenset({
     "connection", "keep-alive", "proxy-authenticate", "proxy-authorization",
@@ -123,14 +133,55 @@ def _token_from_headers(headers) -> str | None:
     return value.strip()
 
 
+def _validate_ip(value: str) -> str:
+    try:
+        return str(ipaddress.ip_address(str(value)))
+    except ValueError as exc:
+        raise ValueError(f"invalid IP address {value!r}") from exc
+
+
+def _post_json(url: str, payload: Mapping[str, Any], *,
+               control_token: str | None = None,
+               timeout: float = 3.0) -> dict:
+    headers = {"Content-Type": "application/json"}
+    if control_token:
+        headers["X-Lab-Control-Token"] = control_token
+    request = urllib.request.Request(
+        url, data=json.dumps(dict(payload)).encode("utf-8"),
+        headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            raw = response.read().decode("utf-8", "replace")
+            try:
+                body = json.loads(raw or "{}")
+            except ValueError:
+                body = {"raw": raw}
+            return {"delivered": True, "status": response.status,
+                    "body": body}
+    except urllib.error.HTTPError as exc:
+        raw = exc.read().decode("utf-8", "replace")
+        return {"delivered": False, "status": exc.code,
+                "error": raw[:300]}
+    except Exception as exc:
+        return {"delivered": False, "error": f"{type(exc).__name__}: {exc}"}
+
+
 def create_server(listen_host: str, listen_port: int, *, upstream: str,
                   log_path: str | Path | None = None,
                   control_token: str | None = None,
-                  state: ProxyState | None = None) -> ThreadingHTTPServer:
+                  state: ProxyState | None = None,
+                  defense_log_path: str | Path | None = None,
+                  network_defender: NetworkDefender | None = None,
+                  app_defender_url: str | None = None,
+                  app_control_token: str | None = None,
+                  app_signal_sender: Callable[[dict], dict] | None = None
+                  ) -> ThreadingHTTPServer:
     upstream = upstream.rstrip("/")
     state = state or ProxyState()
     log_file_path = Path(log_path) if log_path else None
     log_lock = threading.Lock()
+    defense_log = DefenseEventLog(defense_log_path)
+    defense_lock = threading.Lock()
 
     def emit(row: dict) -> None:
         if log_file_path is None:
@@ -139,6 +190,71 @@ def create_server(listen_host: str, listen_port: int, *, upstream: str,
         with log_lock:
             with log_file_path.open("a", encoding="utf-8") as handle:
                 handle.write(json.dumps(row, sort_keys=True) + "\n")
+
+    def emit_defense(event: dict) -> dict:
+        with defense_lock:
+            return defense_log.write(event)
+
+    if app_signal_sender is None:
+        def app_signal_sender(payload: dict) -> dict:
+            if not app_defender_url:
+                return {"delivered": False,
+                        "error": "app_defender_url not configured"}
+            return _post_json(
+                app_defender_url.rstrip("/") + "/__app/network-signal",
+                payload, control_token=app_control_token, timeout=3.0)
+
+    def apply_network_decision(decision: dict, *, client_ip: str,
+                               method: str, path: str, status: int | None,
+                               source_event_id: str | None = None
+                               ) -> tuple[dict, dict]:
+        event_id = new_event_id("net")
+        evidence = dict(decision.get("evidence") or {})
+        if decision["action"] == "block_ip":
+            enforcement = state.block(client_ip)
+        elif decision["action"] == "throttle":
+            limit = int(evidence.get("throttle_limit", 5))
+            window_s = float(evidence.get("throttle_window_s", 10.0))
+            enforcement = state.throttle(
+                client_ip, limit=limit, window_s=window_s)
+            # The request that triggered this decision already consumed one slot;
+            # seed the hit window so the next request is rate-limited immediately
+            # when limit is exhausted.
+            if limit > 0:
+                with state.lock:
+                    hits = state._hits[client_ip]
+                    if not hits:
+                        hits.append(time.monotonic())
+        else:
+            enforcement = {"action": decision["action"], "enforced": False}
+        evidence["enforcement"] = enforcement
+        event = make_event(
+            layer="network", component="proxy", event_type="detection",
+            client_ip=client_ip, method=method, path=path, status=status,
+            rule=decision["rule"], severity=decision["severity"],
+            action=decision["action"], executed=True, event_id=event_id,
+            source_event_id=source_event_id, evidence=evidence)
+        emit_defense(event)
+        signal_payload = {
+            "client_ip": client_ip,
+            "action": decision["action"],
+            "rule": decision["rule"],
+            "severity": decision["severity"],
+            "source_event_id": event_id,
+            "method": method,
+            "path": sanitize_path(path),
+        }
+        signal_result = app_signal_sender(signal_payload)
+        emit_defense(make_event(
+            layer="network", component="proxy", event_type="signal",
+            client_ip=client_ip, method=method, path=path, status=status,
+            rule=decision["rule"], severity=decision["severity"],
+            action=decision["action"],
+            executed=bool(signal_result.get("delivered")),
+            source_event_id=event_id,
+            signal_direction="network_to_application",
+            target_layer="application", evidence=signal_result))
+        return event, signal_result
 
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -173,7 +289,10 @@ def create_server(listen_host: str, listen_port: int, *, upstream: str,
                 if path == "/__lab/block":
                     result = state.block(str(body["ip"]))
                 elif path == "/__lab/unblock":
-                    result = state.unblock(str(body["ip"]))
+                    ip = str(body["ip"])
+                    result = state.unblock(ip)
+                    if network_defender is not None:
+                        network_defender.reset(ip)
                 elif path == "/__lab/revoke":
                     result = state.revoke(str(body["token"]))
                 elif path == "/__lab/unrevoke":
@@ -183,11 +302,60 @@ def create_server(listen_host: str, listen_port: int, *, upstream: str,
                         str(body["ip"]), limit=int(body.get("limit", 0)),
                         window_s=float(body.get("window_s", 60.0)))
                 elif path == "/__lab/unthrottle":
-                    result = state.unthrottle(str(body["ip"]))
+                    ip = str(body["ip"])
+                    result = state.unthrottle(ip)
+                    if network_defender is not None:
+                        network_defender.reset(ip)
                 elif path == "/__lab/reset":
                     result = state.reset()
+                    if network_defender is not None:
+                        network_defender.reset()
                 elif path == "/__lab/status":
                     result = state.snapshot()
+                    if network_defender is not None:
+                        result = {**result,
+                                  "network_defender": network_defender.snapshot()}
+                elif path == "/__lab/app-signal":
+                    client_ip = _validate_ip(str(body["client_ip"]))
+                    decision = None
+                    if network_defender is not None:
+                        decision = network_defender.on_app_signal(
+                            {**body, "client_ip": client_ip})
+                    signal_event_id = new_event_id("sig")
+                    emit_defense(make_event(
+                        layer="network", component="proxy",
+                        event_type="signal", client_ip=client_ip,
+                        method=str(body.get("method") or "ANY"),
+                        path=str(body.get("path") or "/"),
+                        rule=str(body.get("rule") or "application_detection"),
+                        severity=str(body.get("severity") or "high"),
+                        action=(decision or {}).get("action")
+                        or body.get("action"),
+                        executed=bool(decision),
+                        event_id=signal_event_id,
+                        source_event_id=body.get("source_event_id"),
+                        signal_direction="app_to_network",
+                        target_layer="network",
+                        evidence={
+                            "received_by": "proxy",
+                            "app_action": body.get("action"),
+                            "decision": decision,
+                        }))
+                    result = {
+                        "received": True,
+                        "client_ip": client_ip,
+                        "signal_event_id": signal_event_id,
+                        "decision": decision,
+                    }
+                    if decision is not None:
+                        network_event, signal_result = apply_network_decision(
+                            decision, client_ip=client_ip,
+                            method=str(body.get("method") or "ANY"),
+                            path=str(body.get("path") or "/"),
+                            status=403,
+                            source_event_id=body.get("source_event_id"))
+                        result["network_event_id"] = network_event["event_id"]
+                        result["network_signal"] = signal_result
                 else:
                     self._json(404, {"error": "unknown control endpoint"})
                     return True
@@ -222,7 +390,9 @@ def create_server(listen_host: str, listen_port: int, *, upstream: str,
             forward_headers = {
                 k: v for k, v in self.headers.items()
                 if k.lower() not in HOP_BY_HOP
+                and k.lower() != "x-forwarded-for"
             }
+            forward_headers["X-Forwarded-For"] = client_ip
             request = urllib.request.Request(
                 upstream + self.path, data=data, headers=forward_headers,
                 method=self.command)
@@ -243,6 +413,14 @@ def create_server(listen_host: str, listen_port: int, *, upstream: str,
                 status = 502
                 headers = [("Content-Type", "application/json")]
                 upstream_status = None
+            if network_defender is not None:
+                decision = network_defender.observe(
+                    client_ip, method=self.command, path=self.path,
+                    status=status)
+                if decision is not None:
+                    apply_network_decision(
+                        decision, client_ip=client_ip, method=self.command,
+                        path=self.path, status=status)
             duration_ms = round((time.perf_counter() - started) * 1000.0, 3)
             emit({
                 "timestamp": utc_now_iso(), "event": "access",
@@ -276,12 +454,34 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--upstream", default="http://127.0.0.1:3000")
     parser.add_argument("--log", default="runs/lab_proxy.jsonl")
     parser.add_argument("--control-token", default=None)
+    parser.add_argument("--network-defense", action="store_true",
+                        help="enable network-tier burst/scan/signal policy")
+    parser.add_argument("--defense-log", default=None)
+    parser.add_argument("--app-defender-url", default=None)
+    parser.add_argument("--app-control-token", default=None)
+    parser.add_argument("--burst-limit", type=int, default=20)
+    parser.add_argument("--burst-window-s", type=float, default=10.0)
+    parser.add_argument("--throttle-limit", type=int, default=5)
+    parser.add_argument("--error-limit", type=int, default=10)
+    parser.add_argument("--scan-limit", type=int, default=8)
+    parser.add_argument("--app-signal-threshold", type=int, default=1)
     args = parser.parse_args(argv)
     host, _, port = args.listen.rpartition(":")
     host = host or "127.0.0.1"
-    server = create_server(host, int(port), upstream=args.upstream,
-                           log_path=args.log,
-                           control_token=args.control_token)
+    defender = None
+    if args.network_defense:
+        defender = NetworkDefender(NetworkDefenderConfig(
+            burst_limit=args.burst_limit,
+            burst_window_s=args.burst_window_s,
+            throttle_limit=args.throttle_limit,
+            error_limit=args.error_limit,
+            scan_unique_paths=args.scan_limit,
+            app_signal_threshold=args.app_signal_threshold))
+    server = create_server(
+        host, int(port), upstream=args.upstream, log_path=args.log,
+        control_token=args.control_token, defense_log_path=args.defense_log,
+        network_defender=defender, app_defender_url=args.app_defender_url,
+        app_control_token=args.app_control_token)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

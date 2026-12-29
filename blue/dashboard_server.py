@@ -107,6 +107,36 @@ def load_lab_logs(limit: int = 50) -> list[dict]:
     return records[:limit]
 
 
+def load_lab_defense_report() -> dict:
+    """Read two-tier lab defense logs and correlate into SOC incidents."""
+    candidates = [
+        (ROOT / "runs" / "lab_logs" / "network_events.jsonl",
+         ROOT / "runs" / "lab_logs" / "app_events.jsonl"),
+        (ROOT / "runs" / "network_events.jsonl",
+         ROOT / "runs" / "app_events.jsonl"),
+    ]
+    network_log = None
+    app_log = None
+    for net, app in candidates:
+        if net.exists() or app.exists():
+            network_log, app_log = net, app
+            break
+    if network_log is None:
+        network_log = candidates[0][0]
+        app_log = candidates[0][1]
+    try:
+        from environment.lab.soc import report_from_files
+
+        return report_from_files(network_log, app_log)
+    except Exception as exc:
+        return {
+            "schema_version": "lab-soc-report-v1",
+            "summary": {"events": 0, "incidents": 0, "error": str(exc)},
+            "incidents": [],
+            "events": [],
+        }
+
+
 class Dashboard:
     def __init__(self) -> None:
         self.lock = threading.RLock()
@@ -683,6 +713,8 @@ class Handler(BaseHTTPRequestHandler):
                 })
         if path == "/api/lab-log":
             return self._json(200, {"records": load_lab_logs()})
+        if path == "/api/lab-defense":
+            return self._json(200, load_lab_defense_report())
         if path == "/api/export":
             return self._json(200, dashboard.state())
         if path.startswith("/api/"):

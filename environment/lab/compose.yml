@@ -26,6 +26,42 @@ services:
       retries: 30
       start_period: 5s
 
+  app-defender:
+    build:
+      context: .
+      dockerfile: Dockerfile.app-defender
+    container_name: cyberally-lab-app-defender
+    command:
+      - --listen
+      - 0.0.0.0:8080
+      - --upstream
+      - http://juice-shop:3000
+      - --log
+      - /logs/app_events.jsonl
+      - --access-log
+      - /logs/app_access.jsonl
+      - --control-token
+      - ${LAB_CONTROL_TOKEN:-lab-control}
+      - --network-url
+      - http://proxy:8080
+      - --network-control-token
+      - ${LAB_CONTROL_TOKEN:-lab-control}
+    volumes:
+      - lab_logs:/logs
+    networks:
+      app_net:
+        ipv4_address: 10.200.20.3
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/__app/health', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+      start_period: 3s
+    depends_on:
+      juice-shop:
+        condition: service_healthy
+    restart: "no"
+
   proxy:
     build:
       context: .
@@ -37,9 +73,16 @@ services:
       - --listen
       - 0.0.0.0:8080
       - --upstream
-      - http://juice-shop:3000
+      - http://app-defender:8080
       - --log
       - /logs/proxy.jsonl
+      - --network-defense
+      - --defense-log
+      - /logs/network_events.jsonl
+      - --app-defender-url
+      - http://app-defender:8080
+      - --app-control-token
+      - ${LAB_CONTROL_TOKEN:-lab-control}
       - --control-token
       - ${LAB_CONTROL_TOKEN:-lab-control}
     environment:
@@ -58,7 +101,7 @@ services:
       # loopback; IP masquerade is disabled so it cannot reach the internet.
       edge_net: {}
     depends_on:
-      juice-shop:
+      app-defender:
         condition: service_healthy
     restart: "no"
 
