@@ -1,5 +1,142 @@
 # Blue session update
 
+## Liquid follow-ups, big GPU Liquid, and large evolution results (2026-12-29)
+
+All four follow-up Kaggle kernels report `COMPLETE` (three CPU, one GPU),
+with no traceback/`ERROR` in logs. Staged source was `main` at `5563111`
+(`SOURCE_COMMIT=5563111a81bb6ea5d7dbd990872f17da162794f3`). Weights and
+logs stay outside Git; artifacts remain in the kernels (`*_out/`).
+
+### Multi-seed Liquid replication (`souravsreekumar02/cyberally-liquid-replication`, CPU)
+
+Protocol: 12 fresh mixed-teacher demos (`lancer_v2,rr`, seeds 8601–8612),
+160-epoch event-dt Liquid BC for two training seeds (`r0`, `r1`; best val
+~0.204, seed 0 early-stopped at 150), fresh held-out evaluation seeds
+8631–8662 (32 seeds/red), then fresh-rollout shaped PPO from each BC
+checkpoint (6 iterations × 4 episodes/iter, RL seeds 8613–8620, seed 0/1),
+followed by native-reward held-out evaluation and baselines.
+
+Held-out paired results (mean return; 95% CI; n=32):
+
+| model | Discovery | Finite |
+|---|---:|---:|
+| `athena` | -83.16 [-97.46,-68.85] | -171.41 [-192.76,-150.05] |
+| `liquid_dt_bc_r0` | -86.19 [-99.84,-72.53] | -179.50 [-205.40,-153.60] |
+| `liquid_dt_bc_r1` | -78.81 [-92.40,-65.22] | -178.19 [-202.38,-153.99] |
+| `liquid_dt_rl_r0` | -87.09 [-100.48,-73.71] | -175.97 [-199.35,-152.59] |
+| `liquid_dt_rl_r1` | -85.25 [-98.00,-72.50] | -167.22 [-193.47,-140.97] |
+
+Paired vs `athena`: all four Liquid arms tie in both regimes (Discovery
+diffs -3.03 [-12.38,+6.31], +4.34 [-1.66,+10.35], -3.94 [-12.69,+4.82],
+-2.09 [-11.90,+7.72]; Finite -8.09 [-40.93,+24.74], -6.78 [-36.07,+22.51],
+-4.56 [-36.40,+27.28], +4.19 [-20.71,+29.09]). RL vs its own BC also ties
+(Disc: r0 -0.91 [-9.71,+7.90], r1 -6.44 [-16.18,+3.31]; Finite: r0 +3.53
+[-19.86,+26.92], r1 +10.97 [-18.70,+40.64]). Baselines: `masked_random`
+-241.25 / -725.00, `sleep` -2358.28 / -4065.75; `round_robin` and
+`suspicion_sweep` tie Athena in Discovery (-92.16) but beat Athena in
+Finite (-135.19, +36.22 [+13.03,+59.40] win vs Athena). The prior single-seed
+`liquid_dt_rl` Discovery win does not replicate as an advantage over Athena.
+
+### Stronger event-dt study (`souravsreekumar02/cyberally-eventdt-strengthen`, CPU)
+
+Protocol: 24 demos (seeds 8663–8686) crossing teachers
+(`lancer_v2,rr`) and reds (`discovery,finite`), 180-epoch BC at seed 0 for
+both event-dt and fixed-dt Liquid, fresh held-out evaluation seeds
+8711–8742 (32 seeds/red), then 8-iteration × 4-episode shaped PPO for each
+arm (RL seeds 8687–8698), native evaluation. BC early-stopped at 164
+(event-dt best val 0.1472 @134) and 161 (fixed-dt best val 0.1478 @131).
+
+Held-out paired results (mean return; 95% CI; n=32):
+
+| model | Discovery | Finite |
+|---|---:|---:|
+| `athena` | -80.81 [-92.90,-68.72] | -149.84 [-172.46,-127.23] |
+| `liquid_dt_bc` | -84.06 [-96.19,-71.93] | -235.69 [-281.59,-189.78] |
+| `liquid_dt_rl` | -79.56 [-92.64,-66.49] | -179.78 [-207.88,-151.68] |
+| `liquid_fixed_bc` | -88.44 [-105.84,-71.04] | -216.62 [-256.38,-176.87] |
+| `liquid_fixed_rl` | -80.47 [-94.73,-66.21] | -175.94 [-205.61,-146.27] |
+
+Discovery: every Liquid arm ties Athena (diffs -3.25, +1.25, -7.62,
++0.34; all CIs span 0). Finite: RL arms tie Athena (`liquid_dt_rl` -29.94
+[-64.73,+4.85], `liquid_fixed_rl` -26.09 [-61.15,+8.96]), while BC arms
+lose to Athena (`liquid_dt_bc` -85.84 [-139.35,-32.33], `liquid_fixed_bc`
+-66.78 [-113.87,-19.69]). RL lifts each arm over its own BC in Finite
+(event-dt +55.91 [+5.08,+106.73] win; fixed-dt +59.75 [+15.32,+104.18]
+win). Event-time `dt` vs fixed-`dt` still ties directly (BC Discovery
++4.38 [-10.21,+18.96], Finite +19.06 [-11.43,+49.56]; RL Discovery +3.59
+[-6.32,+13.51], Finite +3.84 [-19.79,+27.48]). Baselines:
+`masked_random` -232.12 / -592.31, `sleep` -2248.34 / -4149.59,
+`round_robin`/`suspicion_sweep` -86.44 / -142.66 (tie Athena in both).
+More/crossed BC data cut validation loss (0.147 vs 0.204) but did not
+establish an event-dt edge or beat Athena.
+
+### Big Liquid GPU run (`souravsreekumar02/cyberally-big-liquid-gpu`, Tesla T4)
+
+Architecture: `hidden_dim=1024`, `slot_emb=512`, `attn_layers=4`,
+`attn_heads=8`, `attn_ff=2048`, **17,717,284 actor parameters**, batch 128
+sequences, 80 epochs (early stop 79, best val 0.1766 @54), grad
+checkpointing, event-dt, 32 demos (8801–8832), 16 held-out eval seeds
+8861–8876, 2-iteration × 4-episode GPU RL (seeds 8833–8840).
+
+GPU usage (`gpu_report.json`): device `Tesla T4` (15,360 MB); **BC training
+4,243 s (~70.7 min) at 90.9% mean / 100% max SM utilization**, max memory
+5,295 MB, max power 109.2 W, max temp 81°C; overall sampled mean 73.3%
+(max 100%, 1,081 samples). RL training 209 s at 16.8% mean (max 100%,
+2,941 MB); GPU eval phases ~503 s each at 10.5%/11.0% mean (max 15–16%,
+219 MB) because stepping/evaluation is environment-bound. Peak allocated
+torch memory: BC 1,650.2 MB (reserved 5,154.0 MB), RL 2,412.1 MB (reserved
+2,798.0 MB). GPU kernel elapsed ~1 h 56 min from log start to report.
+
+Held-out paired results (mean return; 95% CI; n=16):
+
+| model | Discovery | Finite |
+|---|---:|---:|
+| `athena` | -86.25 [-107.92,-64.58] | -157.38 [-181.09,-133.66] |
+| `big_liquid_bc` | -101.12 [-121.79,-80.46] | -199.62 [-269.64,-129.61] |
+| `big_liquid_rl` | -93.69 [-116.10,-71.27] | -153.50 [-172.95,-134.05] |
+
+vs Athena: `big_liquid_bc` ties/loses numerically but CI spans 0
+(Discovery -14.88 [-33.15,+3.40], Finite -42.25 [-117.69,+33.19]);
+`big_liquid_rl` ties (Discovery -7.44 [-29.46,+14.58], Finite +3.88
+[-24.63,+32.38]). Big RL vs big BC: Discovery +7.44 [-1.81,+16.68], Finite
++46.12 [-26.76,+119.01], both ties. Baselines: `masked_random` -249.19 /
+-628.50, `sleep` -2215.00 / -3927.88, `round_robin`/`suspicion_sweep`
+-97.25 / -131.06 (tie Athena). Bigger Liquid + GPU training achieved heavy
+GPU load during BC but did not beat Athena, small Liquid, or simple
+`round_robin` in closed-loop native return.
+
+### Larger paired-episode evolution (`souravsreekumar02/cyberally-evolution-large`, CPU)
+
+Protocol: 3 generations, `fixed` architecture, RNG 0, 6 iterations × 4
+episodes/iter, scorer `blue/results/event_time_rl/scorer.pkl`, 8 seeds per
+suite per generation, seed offset +30/gen (base train 8201–8204, new
+8205–8212, old 8213–8220, retention 8221–8228), `retention_gate=credible`,
+`max_regression=10`. Runtime 14,560.6 s (~4 h 03 min). `final_promoted=null`.
+
+| gen | new (16 pairs) | old (16 pairs) | retention (16 pairs) | decision |
+|---|---:|---:|---:|---|
+| g1 | -11.00 [-37.06,+10.38] | -27.56 [-55.31,-6.25] | -12.19 [-25.56,+0.62] | reject (new LB<=0, old < -10) |
+| g2 | +1.06 [-16.50,+19.88] | -1.19 [-19.06,+15.69] | -14.31 [-37.31,+6.88] | reject (new LB<=0) |
+| g3 | -4.88 [-18.62,+7.50] | +28.81 [+7.00,+48.19] | -2.81 [-31.06,+29.19] | reject (new LB<=0) |
+
+With the credible gate, g2 is no longer rejected on retention (mean -14.31
+< -10 but 95% CI upper +6.88 > 0); it still fails because the new-suite
+lower bound is <= 0. g3 shows a credible old-suite improvement (+28.81
+[+7.00,+48.19], Discovery +33.50 [+22.62,+46.50]) with retention flat, but
+new-suite mean is -4.88 [-18.62,+7.50]. Gate sensitivity at max_regression
+0/5/10/15/20/25 under both `mean` and `credible` gates: all three
+generations reject at every threshold. Changing the retention gate and
+increasing to 8 seeds/suite did not produce a promotable candidate.
+
+Common implication: keep Athena `bc_fact_attn1_20261002/0` as default
+defender. Liquid event-dt RL is a viable research arm but still ties
+Athena and heuristics; the event-time `dt` mechanism itself remains
+unsupported as a closed-loop advantage. Big-model scaling did not break
+the tie ceiling. Next: strengthen candidates/scenarios for evolution, and
+only keep pursuing Liquid if a mechanism addresses scenarios where
+`round_robin` does not already match/beat Athena; do not promote from
+these studies.
+
 ## Kaggle Liquid study + 3-generation scripted evolution results (2026-12-29)
 
 Both Kaggle kernels report `COMPLETE` and their logs contain no traceback or
