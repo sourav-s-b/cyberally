@@ -15,11 +15,15 @@ def test_compose_config_is_pinned_and_zone_isolated():
     yaml = pytest.importorskip("yaml")
     data = yaml.safe_load(COMPOSE_FILE.read_text())
     services = data["services"]
-    assert set(services) == {"juice-shop", "proxy", "attacker"}
+    assert set(services) == {
+        "juice-shop", "app-defender", "proxy", "attacker"}
     image = services["juice-shop"]["image"]
     assert "@sha256:" in image
     assert services["juice-shop"].get("ports") is None
     assert set(services["juice-shop"]["networks"]) == {"app_net"}
+    assert set(services["app-defender"]["networks"]) == {"app_net"}
+    assert services["app-defender"]["networks"]["app_net"][
+        "ipv4_address"] == "10.200.20.3"
     assert set(services["attacker"]["networks"]) == {"attacker_net"}
     assert set(services["proxy"]["networks"]) == {
         "attacker_net", "app_net", "edge_net"}
@@ -29,6 +33,15 @@ def test_compose_config_is_pinned_and_zone_isolated():
         "127.0.0.1:${LAB_PORT:-3000}:8080"]
     # Dockerfile ENTRYPOINT runs proxy.py; compose command must be args only.
     assert services["proxy"]["command"][0] == "--listen"
+    assert "http://app-defender:8080" in services["proxy"]["command"]
+    assert "--network-defense" in services["proxy"]["command"]
+    assert "--defense-log" in services["proxy"]["command"]
+    assert services["proxy"].get("depends_on", {}).get(
+        "app-defender", {}).get("condition") == "service_healthy"
+    # Application defender sits between proxy and Juice Shop; args only too.
+    assert services["app-defender"]["command"][0] == "--listen"
+    assert "http://juice-shop:3000" in services["app-defender"]["command"]
+    assert "http://proxy:8080" in services["app-defender"]["command"]
     networks = data["networks"]
     assert networks["attacker_net"]["internal"] is True
     assert networks["app_net"]["internal"] is True

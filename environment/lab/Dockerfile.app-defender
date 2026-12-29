@@ -1,0 +1,6 @@
+FROM python:3.12-slim
+WORKDIR /app
+COPY defense_events.py /app/defense_events.py
+COPY app_defender.py /app/app_defender.py
+EXPOSE 8080
+ENTRYPOINT ["python", "/app/app_defender.py"]
