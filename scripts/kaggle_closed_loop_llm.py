@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
-"""Kaggle-friendly closed-loop LLM evolution orchestrator (smoke/plumbing).
+"""Kaggle-friendly closed-loop LLM evolution orchestrator.
 
 This does NOT claim a self-evolving winner. It wires:
-- bounded candidate generation (deterministic by default; optional OpenAI-compatible LLM)
-- existing loop_eval.closed_loop plan/evolve manifests
-- per-generation JSONL logs and a final summary
+- bounded candidate generation: local Ollama JSON-schema proposals, or a
+  deterministic bounded fallback for plumbing smoke tests
+- validation/deduplication and per-attempt JSONL proposal logs
+- loop_eval.closed_loop frozen seed plans, real training/eval, and held-out
+  promotion gates
+- per-generation candidate files and a final run summary
 
-Default mode is dry-run (no torch/CAGE4 training required). Real mode calls
-loop_eval.closed_loop evolve.
+Default mode is dry-run (no torch/CAGE4 training required); dry-run still calls
+Ollama when ``--candidate-provider ollama`` is selected, unless a deterministic
+provider is requested. Real mode executes loop_eval.closed_loop evolve.
 """
 
 from __future__ import annotations
@@ -17,7 +21,6 @@ import hashlib
 import json
 import os
 import random
-import subprocess
 import sys
 import time
 from pathlib import Path
@@ -32,6 +35,12 @@ from loop_eval.closed_loop import (  # noqa: E402
     run_evolution,
     validate_seed_plan,
 )
+from loop_eval.llm_candidates import (  # noqa: E402
+    CandidateBounds,
+    OllamaCandidateClient,
+    OllamaCandidateConfig,
+    generate_ollama_candidates,
+)
 
 
 def log(msg: str) -> None:
@@ -42,7 +51,15 @@ def sha(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
 
 
-def bounded_candidates(generation: int, n: int, *, rng_seed: int) -> list[dict]:
+def bounded_candidates(
+    generation: int,
+    n: int,
+    *,
+    rng_seed: int,
+    steps: int,
+    iters: int,
+    eps_per_iter: int,
+) -> list[dict]:
     rng = random.Random(rng_seed + generation * 1000)
     arches = ["fixed", "set", "hybrid"]
     candidates = []
@@ -52,20 +69,23 @@ def bounded_candidates(generation: int, n: int, *, rng_seed: int) -> list[dict]:
             "schema_version": "cyberally-llm-candidate-v1",
             "candidate_id": f"g{generation:03d}-c{i:03d}",
             "generation": generation,
-            "parent_id": f"g{generation-1:03d}-c000" if generation > 1 else None,
+            "parent_id": None,
             "target": "cage4",
             "kind": "defender_config",
             "base": "strict_lancer",
             "params": {
                 "arch": arch,
                 "training_rng": rng.choice([0, 1, 2, 3, 4]),
-                "iters": rng.choice([4, 6, 8]),
-                "eps_per_iter": rng.choice([2, 4, 8]),
-                "steps": 400,
+                "iters": iters,
+                "eps_per_iter": eps_per_iter,
+                "steps": steps,
             },
-            "llm": {"provider": "deterministic", "model": "bounded-mutation-v1",
-                    "prompt_hash": sha(f"gen={generation}|i={i}|{rng_seed}")},
-            "notes": "bounded deterministic candidate; replace with validated LLM proposals for real evolution",
+            "llm": {
+                "provider": "deterministic",
+                "model": "bounded-mutation-v1",
+                "prompt_hash": sha(f"gen={generation}|i={i}|{rng_seed}"),
+            },
+            "notes": "bounded deterministic fallback candidate",
         }
         candidates.append(cand)
     return candidates
@@ -76,7 +96,8 @@ def write_json(path: Path, obj) -> None:
     path.write_text(json.dumps(obj, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
-def maybe_real_evolve(args, out: Path, plan: SeedPlan, thresholds: GateThresholds) -> dict:
+def maybe_real_evolve(args, out: Path, plan: SeedPlan, thresholds: GateThresholds,
+                      candidate_provider) -> dict:
     return run_evolution(
         cycle_prefix=args.cycle_prefix,
         pool_id=args.pool_id,
@@ -98,6 +119,7 @@ def maybe_real_evolve(args, out: Path, plan: SeedPlan, thresholds: GateThreshold
         init_model_dir=args.init_model_dir,
         seed_offset_step=args.seed_offset_step,
         stop_on_reject=args.stop_on_reject,
+        candidate_provider=candidate_provider,
         dry_run=(args.mode == "dry-run"),
     )
 
@@ -133,6 +155,21 @@ def main() -> int:
     p.add_argument("--init-model-dir", default=None)
     p.add_argument("--stop-on-reject", action="store_true")
     p.add_argument("--rng-seed", type=int, default=20261229)
+    p.add_argument("--candidate-provider", choices=["deterministic", "ollama"],
+                   default="deterministic")
+    p.add_argument("--ollama-endpoint", default="http://127.0.0.1:11434")
+    p.add_argument("--ollama-model", default="qwen2.5:3b")
+    p.add_argument("--ollama-timeout", type=float, default=120.0)
+    p.add_argument("--ollama-max-requests", type=int, default=32)
+    p.add_argument("--ollama-seed", type=int, default=42)
+    p.add_argument("--ollama-temperature", type=float, default=0.0)
+    p.add_argument("--ollama-num-ctx", type=int, default=8192)
+    p.add_argument("--ollama-num-predict", type=int, default=256)
+    p.add_argument("--llm-max-training-rng", type=int, default=4)
+    p.add_argument("--llm-max-iters", type=int, default=4)
+    p.add_argument("--llm-max-eps-per-iter", type=int, default=4)
+    p.add_argument("--llm-min-steps", type=int, default=20)
+    p.add_argument("--llm-max-steps", type=int, default=200)
     p.add_argument("--out", default="/kaggle/working/closed_loop_llm")
     args = p.parse_args()
 
@@ -172,27 +209,125 @@ def main() -> int:
         "repo_root": str(ROOT),
         "generations": args.generations,
         "candidates_per_generation": args.candidates_per_generation,
+        "candidate_provider": args.candidate_provider,
         "seed_plan": {k: list(v) for k, v in plan.suites().items()},
         "gate": thresholds.__dict__,
         "candidate_files": [],
+        "llm": None,
         "evolution": None,
         "status": "running",
     }
+
+    llm_client = None
+    if args.candidate_provider == "ollama":
+        try:
+            bounds = CandidateBounds(
+                max_training_rng=args.llm_max_training_rng,
+                max_iters=args.llm_max_iters,
+                max_eps_per_iter=args.llm_max_eps_per_iter,
+                min_steps=args.llm_min_steps,
+                max_steps=args.llm_max_steps,
+            )
+            cfg = OllamaCandidateConfig(
+                model=args.ollama_model,
+                endpoint=args.ollama_endpoint,
+                timeout_seconds=args.ollama_timeout,
+                max_requests=args.ollama_max_requests,
+                num_ctx=args.ollama_num_ctx,
+                num_predict=args.ollama_num_predict,
+                seed=args.ollama_seed,
+                temperature=args.ollama_temperature,
+                bounds=bounds,
+            )
+            llm_client = OllamaCandidateClient(cfg)
+            model_info = llm_client.check_model()
+            summary["llm"] = {
+                "provider": "ollama",
+                "model": cfg.model,
+                "endpoint": cfg.endpoint,
+                "timeout_seconds": cfg.timeout_seconds,
+                "max_requests": cfg.max_requests,
+                "num_ctx": cfg.num_ctx,
+                "num_predict": cfg.num_predict,
+                "seed": cfg.seed,
+                "temperature": cfg.temperature,
+                "bounds": bounds.as_dict(),
+                "model_info": model_info,
+                "usage": dict(llm_client.usage),
+                "requests": 0,
+            }
+        except Exception as exc:
+            summary["status"] = "error"
+            summary["error"] = f"{type(exc).__name__}: {exc}"
+            write_json(out / "run_summary.json", summary)
+            log(f"[kaggle-llm] ERROR {summary['error']}")
+            return 2
     write_json(out / "run_summary.json", summary)
 
-    log(f"[kaggle-llm] mode={args.mode} generations={args.generations} candidates/gen={args.candidates_per_generation}")
+    log(f"[kaggle-llm] mode={args.mode} provider={args.candidate_provider} "
+        f"generations={args.generations} candidates/gen={args.candidates_per_generation}")
+    if llm_client is not None:
+        log(f"[kaggle-llm] ollama model={args.ollama_model} "
+            f"endpoint={args.ollama_endpoint} digest={llm_client.model_info.get('digest')}")
     log(f"[kaggle-llm] out={out}")
-    for gen in range(1, args.generations + 1):
-        cands = bounded_candidates(gen, args.candidates_per_generation, rng_seed=args.rng_seed)
-        cpath = out / "candidates" / f"generation_{gen:03d}.json"
-        write_json(cpath, {"generation": gen, "candidates": cands})
-        summary["candidate_files"].append(str(cpath))
-        log(f"[gen {gen}/{args.generations}] wrote {len(cands)} bounded candidates -> {cpath}")
 
-    # Existing closed-loop orchestration (real or dry-run). This is the actual
-    # gate/manifest engine; LLM candidates above are recorded proposals.
+    def candidate_provider(generation, init_model_dir, history):
+        gen = int(generation["generation"])
+        cpath = out / "candidates" / f"generation_{gen:03d}.json"
+        if args.candidate_provider == "ollama":
+            accepted, rejected = generate_ollama_candidates(
+                llm_client,
+                generation=generation,
+                count=args.candidates_per_generation,
+                history=history,
+                log_path=out / "llm_calls.jsonl",
+            )
+            summary["llm"]["usage"] = dict(llm_client.usage)
+            summary["llm"]["requests"] = llm_client.requests
+            payload = {
+                "generation": gen,
+                "provider": "ollama",
+                "model": args.ollama_model,
+                "model_info": llm_client.model_info,
+                "candidates": accepted,
+                "rejected": [
+                    {
+                        "slot": item["slot"],
+                        "reason": item["reason"],
+                        "response_hash": item["response_hash"],
+                    }
+                    for item in rejected
+                ],
+            }
+            log(f"[gen {gen}/{args.generations}] ollama produced "
+                f"{len(accepted)}/{args.candidates_per_generation} valid candidates "
+                f"(rejected={len(rejected)}) -> {cpath}")
+        else:
+            accepted = bounded_candidates(
+                gen,
+                args.candidates_per_generation,
+                rng_seed=args.rng_seed,
+                steps=args.steps,
+                iters=args.iters,
+                eps_per_iter=args.eps_per_iter,
+            )
+            payload = {
+                "generation": gen,
+                "provider": "deterministic",
+                "candidates": accepted,
+                "rejected": [],
+            }
+            log(f"[gen {gen}/{args.generations}] wrote "
+                f"{len(accepted)} deterministic candidates -> {cpath}")
+        write_json(cpath, payload)
+        summary["candidate_files"].append(str(cpath))
+        write_json(out / "run_summary.json", summary)
+        return accepted
+
+    # Closed-loop orchestration (real or dry-run) consumes the validated
+    # candidates as the actual training/gating candidates per generation.
     try:
-        evo = maybe_real_evolve(args, out, plan, thresholds)
+        evo = maybe_real_evolve(args, out, plan, thresholds, candidate_provider)
         summary["evolution"] = evo
         summary["status"] = evo.get("status", "complete")
     except Exception as exc:

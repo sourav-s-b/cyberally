@@ -71,6 +71,8 @@ def build_cycle_report(manifest: dict, eval_reports: dict[str, dict]) -> dict:
             "candidate_id": cid,
             "arch": decision.get("arch"),
             "training_rng": decision.get("training_rng"),
+            "params": decision.get("params"),
+            "llm": decision.get("llm"),
             "decision": decision.get("decision"),
             "rationale": decision.get("rationale"),
             "actor_sha256": decision.get("actor_sha256"),

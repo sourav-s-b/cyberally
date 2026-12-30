@@ -24,6 +24,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import subprocess
 import sys
 from dataclasses import asdict, dataclass, field
@@ -195,6 +196,75 @@ def generate_candidates(generation: dict, arch: str,
     return candidates
 
 
+_CANDIDATE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,119}$")
+
+
+def prepare_explicit_candidates(candidates: list[dict], generation: dict,
+                                out_root: str | Path,
+                                init_model_dir: str | Path | None = None) -> list[dict]:
+    """Normalize externally proposed candidates (e.g. validated LLM output).
+
+    Candidate-controlled fields are limited to the bounded genome; output paths,
+    seed suites and the carry-forward init path are assigned by the driver.
+    """
+    if not isinstance(candidates, list) or not candidates:
+        raise ValueError("candidate provider returned no candidates")
+    root = Path(out_root)
+    plan = generation["seed_plan"]
+    normalized: list[dict] = []
+    seen_ids: set[str] = set()
+    for i, raw in enumerate(candidates):
+        if not isinstance(raw, dict):
+            raise ValueError("candidate must be an object")
+        params = raw.get("params") if isinstance(raw.get("params"), dict) else {}
+        arch = raw.get("arch", params.get("arch"))
+        if arch not in ARCH_ARMS:
+            raise ValueError(f"arch must be one of {ARCH_ARMS}")
+        rng = raw.get("training_rng", params.get("training_rng"))
+        if type(rng) is not int or rng < 0:
+            raise ValueError("training_rng must be a nonnegative integer")
+        cid = raw.get("candidate_id") or (
+            f"{generation['pool_id']}-g{generation['generation']}-c{i:03d}")
+        if (not isinstance(cid, str) or not _CANDIDATE_ID_RE.match(cid)
+                or cid in seen_ids):
+            raise ValueError(f"invalid or duplicate candidate_id: {cid!r}")
+        seen_ids.add(cid)
+        rec = {
+            "schema_version": SCHEMA_VERSION,
+            "candidate_id": cid,
+            "pool_id": generation["pool_id"],
+            "generation": generation["generation"],
+            "arch": arch,
+            "training_rng": rng,
+            "out_dir": str(root / cid),
+            "eval_dir": str(root / cid / "eval"),
+            "init_model_dir": None if init_model_dir is None else str(init_model_dir),
+            "train_seeds": list(plan["train"]),
+            "new_eval_seeds": list(plan["new"]),
+            "old_eval_seeds": list(plan["old"]),
+            "retention_seeds": list(plan["retention"]),
+        }
+        for key in ("iters", "eps_per_iter", "steps"):
+            value = raw.get(key, params.get(key))
+            if value is None:
+                continue
+            if type(value) is not int or value < 1:
+                raise ValueError(f"candidate {key} must be a positive integer")
+            rec[key] = value
+        for key in ("llm", "notes", "parent_id"):
+            if key in raw:
+                rec[key] = raw[key]
+        normalized.append(rec)
+    return normalized
+
+
+def _candidate_int(cand: dict, key: str, default: int) -> int:
+    value = cand.get(key, default)
+    if type(value) is not int or value < 1:
+        raise ValueError(f"candidate {key} must be a positive integer")
+    return value
+
+
 def _deltas(report: dict, red: str, seeds: tuple[int, ...],
             policy: str, control: str) -> np.ndarray:
     table = report["results"][red]
@@ -298,14 +368,17 @@ def _arch_cmd(mode: str, cand: dict, generation: dict, *,
               scorer: str, steps: int, threads: int, iters: int,
               eps_per_iter: int, experiment_tag: str) -> list[str]:
     plan = generation["seed_plan"]
+    cand_steps = _candidate_int(cand, "steps", steps)
+    cand_iters = _candidate_int(cand, "iters", iters)
+    cand_eps = _candidate_int(cand, "eps_per_iter", eps_per_iter)
     base = [_python(), "-m", "blue.training.architecture_compare", mode,
             "--arch", cand["arch"], "--scorer", scorer,
             "--train-seeds", *map(str, plan["train"]),
-            "--steps", str(steps), "--threads", str(threads)]
+            "--steps", str(cand_steps), "--threads", str(threads)]
     if mode == "train":
         cmd = base + ["--out", cand["out_dir"], "--seed",
-                      str(cand["training_rng"]), "--iters", str(iters),
-                      "--eps-per-iter", str(eps_per_iter),
+                      str(cand["training_rng"]), "--iters", str(cand_iters),
+                      "--eps-per-iter", str(cand_eps),
                       "--eval-seeds", *map(str, plan["new"]),
                       "--experiment-tag", experiment_tag]
         init = cand.get("init_model_dir")
@@ -355,6 +428,12 @@ def evaluate_candidate(cand: dict, generation: dict, thresholds: GateThresholds,
     actor_path = Path(cand["out_dir"]) / "actor.th"
     return {**decision, "arch": cand["arch"],
             "training_rng": cand["training_rng"],
+            "params": {
+                "iters": _candidate_int(cand, "iters", iters),
+                "eps_per_iter": _candidate_int(cand, "eps_per_iter", eps_per_iter),
+                "steps": _candidate_int(cand, "steps", steps),
+            },
+            "llm": cand.get("llm"),
             "new": new, "old": old, "retention": retention,
             "actor_sha256": sha256(actor_path) if actor_path.exists() else None}
 
@@ -365,11 +444,16 @@ def run_cycle(cycle_id: str, generation: dict, arch: str,
               eps_per_iter: int, manifest_dir: str | Path,
               init_model_dir: str | Path | None = None,
               run_cmd: Callable[[list[str]], None] | None = None,
-              dry_run: bool = False) -> dict:
+              dry_run: bool = False,
+              candidates: list[dict] | None = None) -> dict:
     """Generate candidates, retrain, gate each, and record the cycle manifest."""
     out_root = Path(manifest_dir) / cycle_id
-    candidates = generate_candidates(generation, arch, training_rngs, out_root,
-                                     init_model_dir=init_model_dir)
+    if candidates is None:
+        candidates = generate_candidates(generation, arch, training_rngs,
+                                         out_root, init_model_dir=init_model_dir)
+    else:
+        candidates = prepare_explicit_candidates(
+            candidates, generation, out_root, init_model_dir=init_model_dir)
     manifest = {
         "schema_version": SCHEMA_VERSION,
         "cycle_id": cycle_id,
@@ -443,6 +527,38 @@ def _offset_plan(base: SeedPlan, generation: int, *, step: int = 10) -> SeedPlan
     return plan
 
 
+def _compact_stats(stats: dict | None) -> dict | None:
+    if not isinstance(stats, dict):
+        return None
+    keys = ("n_pairs", "mean", "median", "win_fraction", "bootstrap_95",
+            "by_red_mean")
+    return {k: stats.get(k) for k in keys if k in stats}
+
+
+def _history_record(manifest: dict, generation_number: int) -> dict:
+    entry = {
+        "generation": generation_number,
+        "cycle_id": manifest.get("cycle_id"),
+        "status": manifest.get("status"),
+        "promoted": manifest.get("promoted"),
+        "candidates": [],
+    }
+    for decision in manifest.get("decisions", []) or []:
+        entry["candidates"].append({
+            "candidate_id": decision.get("candidate_id"),
+            "arch": decision.get("arch"),
+            "training_rng": decision.get("training_rng"),
+            "params": decision.get("params"),
+            "llm": decision.get("llm"),
+            "decision": decision.get("decision"),
+            "rationale": decision.get("rationale"),
+            "new": _compact_stats(decision.get("new")),
+            "old": _compact_stats(decision.get("old")),
+            "retention": _compact_stats(decision.get("retention")),
+        })
+    return entry
+
+
 def run_evolution(*, cycle_prefix: str, pool_id: str, generations: int,
                   base_plan: SeedPlan, arch: str,
                   training_rngs: tuple[int, ...], thresholds: GateThresholds,
@@ -455,6 +571,7 @@ def run_evolution(*, cycle_prefix: str, pool_id: str, generations: int,
                   init_model_dir: str | Path | None = None,
                   stop_on_reject: bool = False,
                   seed_offset_step: int = 10,
+                  candidate_provider: Callable[[dict, str | None, list[dict]], list[dict]] | None = None,
                   run_cmd: Callable[[list[str]], None] | None = None,
                   dry_run: bool = False) -> dict:
     """Run N closed-loop generations, carrying promoted checkpoints forward.
@@ -485,6 +602,7 @@ def run_evolution(*, cycle_prefix: str, pool_id: str, generations: int,
     current_init = None if init_model_dir is None else str(init_model_dir)
     last_promoted = current_init
     attacker_pool_paths = dict(attacker_pool_paths or {})
+    history: list[dict] = []
 
     for gen in range(1, generations + 1):
         plan = _offset_plan(base_plan, gen, step=seed_offset_step)
@@ -503,12 +621,19 @@ def run_evolution(*, cycle_prefix: str, pool_id: str, generations: int,
             attacker_pool_path=attacker_pool_paths.get(gen),
             llm_models=llm_models,
             attacker_spec=attacker_spec)
+        explicit_candidates = None
+        if candidate_provider is not None:
+            explicit_candidates = candidate_provider(
+                generation, current_init, list(history))
+            if not isinstance(explicit_candidates, list) or not explicit_candidates:
+                raise ValueError("candidate_provider returned no candidates")
         manifest = run_cycle(
             cycle_id=cycle_id, generation=generation, arch=arch,
             training_rngs=training_rngs, thresholds=thresholds,
             scorer=scorer, steps=steps, threads=threads, iters=iters,
             eps_per_iter=eps_per_iter, manifest_dir=root,
-            init_model_dir=current_init, run_cmd=run_cmd, dry_run=dry_run)
+            init_model_dir=current_init, run_cmd=run_cmd, dry_run=dry_run,
+            candidates=explicit_candidates)
         promoted = manifest.get("promoted")
         promoted_dir = None
         if promoted:
@@ -528,6 +653,7 @@ def run_evolution(*, cycle_prefix: str, pool_id: str, generations: int,
             "manifest_path": str(root / cycle_id / "cycle_manifest.json"),
         }
         evolution["rounds"].append(round_record)
+        history.append(_history_record(manifest, gen))
         evolution["final_promoted"] = last_promoted
         evo_path.write_text(json.dumps(evolution, indent=2) + "\n")
         print(f"[evolution] generation={gen} status={manifest.get('status')} promoted={bool(promoted)} carry_forward={current_init}", flush=True)

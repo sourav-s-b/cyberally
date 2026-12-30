@@ -1,11 +1,11 @@
-import hashlib, os, shutil, subprocess, sys, time, zipfile
+import hashlib, json, os, shutil, subprocess, sys, time, urllib.request, zipfile
 from pathlib import Path
 
 REPO = "https://github.com/sourav-s-b/cyberally.git"
 BRANCH = os.environ.get("CYBERALLY_BRANCH", "blue/closed-loop-llm-kaggle-plan")
 MODE = os.environ.get("CYBERALLY_MODE", "run")  # run|dry-run
 GENERATIONS = os.environ.get("CYBERALLY_GENERATIONS", "2")
-CANDIDATES = os.environ.get("CYBERALLY_CANDIDATES", "4")
+CANDIDATES = os.environ.get("CYBERALLY_CANDIDATES", "2")
 ITERS = os.environ.get("CYBERALLY_ITERS", "2")
 EPS_PER_ITER = os.environ.get("CYBERALLY_EPS_PER_ITER", "2")
 STEPS = os.environ.get("CYBERALLY_STEPS", "200")
@@ -13,22 +13,109 @@ THREADS = os.environ.get("CYBERALLY_THREADS", "2")
 ARCH = os.environ.get("CYBERALLY_ARCH", "fixed")
 SEED = os.environ.get("CYBERALLY_TRAINING_RNGS", "0")
 TRAINING_RNGS = SEED.split()
+CANDIDATE_PROVIDER = os.environ.get(
+    "CYBERALLY_CANDIDATE_PROVIDER", "ollama" if MODE == "run" else "deterministic"
+)
+OLLAMA_MODEL = os.environ.get("CYBERALLY_OLLAMA_MODEL", "qwen2.5:3b")
+OLLAMA_ENDPOINT = os.environ.get("CYBERALLY_OLLAMA_ENDPOINT", "http://127.0.0.1:11434")
+OLLAMA_SEED = os.environ.get("CYBERALLY_OLLAMA_SEED", "42")
+OLLAMA_TEMPERATURE = os.environ.get("CYBERALLY_OLLAMA_TEMPERATURE", "0.0")
+OLLAMA_MAX_REQUESTS = os.environ.get(
+    "CYBERALLY_OLLAMA_MAX_REQUESTS", str(max(8, int(GENERATIONS) * int(CANDIDATES) * 2))
+)
+LLM_MAX_TRAINING_RNG = os.environ.get("CYBERALLY_LLM_MAX_TRAINING_RNG", "4")
+LLM_MAX_ITERS = os.environ.get("CYBERALLY_LLM_MAX_ITERS", "2")
+LLM_MAX_EPS_PER_ITER = os.environ.get("CYBERALLY_LLM_MAX_EPS_PER_ITER", "2")
+LLM_MIN_STEPS = os.environ.get("CYBERALLY_LLM_MIN_STEPS", "20")
+LLM_MAX_STEPS = os.environ.get("CYBERALLY_LLM_MAX_STEPS", STEPS)
 
 WORK = Path("/kaggle/working")
 SRC = WORK / "cyberally"
 
-def run(cmd, cwd=None, check=True):
+
+def run(cmd, cwd=None, check=True, env=None):
     print("+", " ".join(cmd), flush=True)
-    r = subprocess.run(cmd, cwd=cwd)
+    r = subprocess.run(cmd, cwd=cwd, env=env)
     if check and r.returncode != 0:
         raise SystemExit(r.returncode)
     return r.returncode
+
+
+def endpoint_ready(endpoint):
+    try:
+        with urllib.request.urlopen(endpoint.rstrip("/") + "/api/tags", timeout=2) as resp:
+            data = json.loads(resp.read(1024 * 1024))
+        return data
+    except Exception:
+        return None
+
+
+def ensure_ollama():
+    """Ensure a local Ollama server is running and the configured model is pulled."""
+    if CANDIDATE_PROVIDER != "ollama":
+        return
+    ollama = shutil.which("ollama")
+    if ollama is None:
+        print("[setup] ollama missing; installing local Ollama binary", flush=True)
+        run(["bash", "-lc", "curl -fsSL https://ollama.com/install.sh | sh"], check=False)
+        ollama = shutil.which("ollama")
+        if ollama is None and os.access("/usr/local", os.W_OK):
+            run([
+                "bash", "-lc",
+                "mkdir -p /tmp/ollama-dl && cd /tmp/ollama-dl && "
+                "curl -fL https://ollama.com/download/ollama-linux-amd64.tgz -o ollama.tgz && "
+                "tar -xzf ollama.tgz -C /usr/local",
+            ])
+            ollama = shutil.which("ollama")
+        if ollama is None:
+            raise SystemExit("failed to install Ollama binary")
+
+    models_dir = WORK / ".ollama" / "models"
+    models_dir.mkdir(parents=True, exist_ok=True)
+    env = os.environ.copy()
+    env["OLLAMA_HOST"] = OLLAMA_ENDPOINT
+    env["OLLAMA_MODELS"] = str(models_dir)
+
+    tags = endpoint_ready(OLLAMA_ENDPOINT)
+    if tags is None:
+        log_path = WORK / "ollama_serve.log"
+        log_handle = log_path.open("wb")
+        proc = subprocess.Popen(
+            [ollama, "serve"], env=env, stdout=log_handle, stderr=subprocess.STDOUT
+        )
+        print(f"[setup] started ollama serve pid={proc.pid} log={log_path}", flush=True)
+        for _ in range(90):
+            tags = endpoint_ready(OLLAMA_ENDPOINT)
+            if tags is not None:
+                break
+            if proc.poll() is not None:
+                break
+            time.sleep(1)
+        if tags is None:
+            tail = log_path.read_text(errors="replace")[-2000:] if log_path.exists() else ""
+            raise SystemExit(f"ollama serve failed to become ready:\n{tail}")
+
+    names = {m.get("name") for m in tags.get("models", [])}
+    if OLLAMA_MODEL not in names:
+        print(f"[setup] pulling ollama model {OLLAMA_MODEL}", flush=True)
+        run([ollama, "pull", OLLAMA_MODEL], env=env)
+    tags = endpoint_ready(OLLAMA_ENDPOINT) or {"models": []}
+    names = {m.get("name") for m in tags.get("models", [])}
+    if OLLAMA_MODEL not in names:
+        raise SystemExit(f"ollama model {OLLAMA_MODEL} is not installed after pull")
+    print(f"[setup] ollama model ready: {OLLAMA_MODEL}", flush=True)
+
 
 if SRC.exists():
     shutil.rmtree(SRC)
 run(["git", "clone", "--depth", "1", "--branch", BRANCH, REPO, str(SRC)])
 os.chdir(SRC)
 print(f"[setup] source={SRC}", flush=True)
+print(
+    "[setup] mode=%s provider=%s generations=%s candidates=%s model=%s"
+    % (MODE, CANDIDATE_PROVIDER, GENERATIONS, CANDIDATES, OLLAMA_MODEL),
+    flush=True,
+)
 
 # ---- install deps (for real CAGE4 runs) ----
 if MODE == "run":
@@ -39,8 +126,14 @@ if MODE == "run":
         run([sys.executable, "-m", "pip", "install", "-q", "-e", "cage-challenge-4/CybORG", "--no-deps"])
     sys.path.insert(0, str((cage / "CybORG").resolve()))
     sys.path.insert(0, str(cage.resolve()))
-    run([sys.executable, "-m", "pip", "install", "-q", "numpy", "scipy", "scikit-learn", "gym==0.26.2", "prettytable", "matplotlib"], check=False)
+    run([sys.executable, "-m", "pip", "install", "-q", "numpy", "scipy", "gym==0.26.2", "prettytable", "matplotlib"], check=False)
+    # Scorer pickle was created with scikit-learn 1.7.2; Kaggle preinstalls 1.6.1.
+    run([sys.executable, "-m", "pip", "install", "-q", "--upgrade", "scikit-learn==1.7.2"], check=False)
+    run([sys.executable, "-c", "import sklearn; print('sklearn', sklearn.__version__)"], check=False)
     run([sys.executable, "-c", "from blue.core.wrapper import CC4MARLEnv; print('CAGE4 OK')"])
+
+# ---- ensure local Ollama for real LLM candidate proposals ----
+ensure_ollama()
 
 EXPECTED_SCORER_SHA = "ec4026a3c81c2746253f306fd7add00a07f42fe13533b856fb6b4d01b8402fcd"
 
@@ -76,6 +169,7 @@ print(f"[setup] scorer={scorer} sha256={file_sha(scorer)}", flush=True)
 cmd = [
     sys.executable, "-u", "scripts/kaggle_closed_loop_llm.py",
     "--mode", MODE,
+    "--candidate-provider", CANDIDATE_PROVIDER,
     "--generations", str(GENERATIONS),
     "--candidates-per-generation", str(CANDIDATES),
     "--arch", ARCH,
@@ -90,11 +184,21 @@ cmd = [
     "--old-eval-seeds", "8207", "8208",
     "--retention-seeds", "8209", "8210",
     "--seed-offset-step", "3",
+    "--ollama-endpoint", OLLAMA_ENDPOINT,
+    "--ollama-model", OLLAMA_MODEL,
+    "--ollama-seed", OLLAMA_SEED,
+    "--ollama-temperature", OLLAMA_TEMPERATURE,
+    "--ollama-max-requests", OLLAMA_MAX_REQUESTS,
+    "--llm-max-training-rng", LLM_MAX_TRAINING_RNG,
+    "--llm-max-iters", LLM_MAX_ITERS,
+    "--llm-max-eps-per-iter", LLM_MAX_EPS_PER_ITER,
+    "--llm-min-steps", LLM_MIN_STEPS,
+    "--llm-max-steps", LLM_MAX_STEPS,
     "--out", str(WORK / "closed_loop_llm"),
 ]
 t0 = time.time()
 run(cmd)
-print(f"[done] finished in {time.time()-t0:.1f}s mode={MODE}", flush=True)
+print(f"[done] finished in {time.time()-t0:.1f}s mode={MODE} provider={CANDIDATE_PROVIDER}", flush=True)
 
 out = WORK / "evolution_out"
 out.mkdir(parents=True, exist_ok=True)

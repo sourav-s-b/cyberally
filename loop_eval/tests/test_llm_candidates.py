@@ -1,0 +1,253 @@
+"""Unit tests for bounded Ollama candidate proposals and closed-loop wiring."""
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from loop_eval import closed_loop as cl
+from loop_eval import llm_candidates as lc
+
+
+def _plan(**over):
+    base = dict(train=(8201, 8202, 8203, 8204), new_eval=(8205, 8206),
+                old_eval=(8207, 8208), retention=(8209, 8210))
+    base.update(over)
+    return cl.SeedPlan(**base)
+
+
+def _generation():
+    return {
+        "pool_id": "pool",
+        "generation": 1,
+        "seed_plan": {
+            "train": [8201, 8202, 8203, 8204],
+            "new": [8205, 8206],
+            "old": [8207, 8208],
+            "retention": [8209, 8210],
+        },
+    }
+
+
+def _payload(**over):
+    base = {
+        "arch": "fixed",
+        "training_rng": 1,
+        "iters": 2,
+        "eps_per_iter": 2,
+        "steps": 80,
+        "notes": "bounded proposal",
+    }
+    base.update(over)
+    return base
+
+
+class _FakeConfig:
+    model = "qwen2.5:3b"
+    endpoint = "http://127.0.0.1:11434"
+
+
+class _FakeClient:
+    def __init__(self, responses):
+        self.config = _FakeConfig()
+        self.model_info = {"model": "qwen2.5:3b", "digest": "abc",
+                           "ollama_version": "0.1"}
+        self.usage = {"prompt_eval_count": 10, "eval_count": 5}
+        self.responses = list(responses)
+        self.calls = 0
+
+    def check_model(self):
+        return self.model_info
+
+    def chat(self, messages):
+        self.calls += 1
+        return self.responses.pop(0), {"prompt_eval_count": 10, "eval_count": 5}
+
+
+def test_validate_candidate_accepts_bounded_payload():
+    out = lc.validate_candidate_payload(_payload())
+    assert out["arch"] == "fixed"
+    assert out["steps"] == 80
+
+
+@pytest.mark.parametrize(
+    ("over", "match"),
+    [
+        ({"extra": 1}, "unexpected_fields"),
+        ({"arch": "bogus"}, "invalid_arch"),
+        ({"training_rng": 9}, "invalid_training_rng"),
+        ({"training_rng": True}, "invalid_training_rng"),
+        ({"iters": 0}, "invalid_iters"),
+        ({"eps_per_iter": 3}, "must_be_even"),
+        ({"steps": 5}, "invalid_steps"),
+        ({"steps": 999}, "invalid_steps"),
+    ],
+)
+def test_validate_candidate_rejects_bad_payloads(over, match):
+    with pytest.raises(ValueError, match=match):
+        lc.validate_candidate_payload(_payload(**over))
+
+
+def test_validate_candidate_rejects_missing_and_bad_notes():
+    payload = _payload()
+    del payload["notes"]
+    with pytest.raises(ValueError, match="missing_fields"):
+        lc.validate_candidate_payload(payload)
+    with pytest.raises(ValueError, match="invalid_notes"):
+        lc.validate_candidate_payload(_payload(notes="x" * 301))
+    with pytest.raises(ValueError, match="candidate_not_object"):
+        lc.validate_candidate_payload([])
+
+
+def test_custom_bounds_restrict_proposals_and_schema():
+    bounds = lc.CandidateBounds(max_iters=2, max_eps_per_iter=2, max_steps=120)
+    schema = bounds.json_schema()
+    assert schema["properties"]["iters"]["maximum"] == 2
+    assert schema["properties"]["steps"]["maximum"] == 120
+    assert lc.validate_candidate_payload(
+        _payload(iters=2, eps_per_iter=2, steps=120), bounds=bounds)["steps"] == 120
+    with pytest.raises(ValueError, match="invalid_iters"):
+        lc.validate_candidate_payload(_payload(iters=3), bounds=bounds)
+    with pytest.raises(ValueError, match="invalid_steps"):
+        lc.validate_candidate_payload(_payload(steps=121), bounds=bounds)
+    with pytest.raises(ValueError, match="range is invalid"):
+        lc.CandidateBounds(min_steps=200, max_steps=20)
+
+
+def test_generate_ollama_candidates_logs_valid_and_rejected(tmp_path):
+    client = _FakeClient([
+        json.dumps(_payload()),
+        json.dumps(_payload()),  # duplicate of first
+        json.dumps(_payload(arch="set", eps_per_iter=4, steps=120)),
+    ])
+    log_path = tmp_path / "llm_calls.jsonl"
+    accepted, rejected = lc.generate_ollama_candidates(
+        client, generation=_generation(), count=3, history=[], log_path=log_path)
+    assert len(accepted) == 2
+    assert len(rejected) == 1
+    assert "duplicate_candidate" in rejected[0]["reason"]
+    assert accepted[0]["llm"]["provider"] == "ollama"
+    assert accepted[0]["params"]["steps"] == 80
+    assert accepted[1]["params"]["arch"] == "set"
+    lines = [json.loads(line) for line in log_path.read_text().splitlines()]
+    assert [line["valid"] for line in lines] == [True, False, True]
+    assert lines[0]["messages"][0]["role"] == "system"
+    assert lines[0]["model"] == "qwen2.5:3b"
+
+
+def test_generate_ollama_candidates_fails_when_none_valid(tmp_path):
+    client = _FakeClient([json.dumps({"arch": "fixed"})])
+    with pytest.raises(RuntimeError, match="no_valid_llm_candidates"):
+        lc.generate_ollama_candidates(
+            client, generation=_generation(), count=1, history=[],
+            log_path=tmp_path / "log.jsonl")
+
+
+def test_prompt_changes_with_history_and_slot():
+    gen = _generation()
+    m1, h1 = lc.build_candidate_messages(gen, slot=0, count=2, history=[],
+                                         existing=[])
+    m2, h2 = lc.build_candidate_messages(
+        gen, slot=1, count=2,
+        history=[{"generation": 1, "status": "rejected"}], existing=[])
+    assert h1 != h2
+    assert m1[0] == m2[0]
+    assert "rejected" in m2[1]["content"]
+
+
+def test_prepare_explicit_candidates_uses_bounded_fields_and_driver_paths():
+    gen = _generation()
+    raw = [{
+        "candidate_id": "g001-c000",
+        "params": {"arch": "set", "training_rng": 2, "iters": 3,
+                   "eps_per_iter": 4, "steps": 120},
+        "llm": {"provider": "ollama"},
+        "notes": "note",
+        "out_dir": "/tmp/evil",
+        "train_seeds": [1, 2, 3],
+        "init_model_dir": "/tmp/evil-init",
+    }]
+    out = cl.prepare_explicit_candidates(
+        raw, gen, "/tmp/root", init_model_dir="/tmp/prev")
+    assert len(out) == 1
+    cand = out[0]
+    assert cand["out_dir"] == "/tmp/root/g001-c000"
+    assert cand["eval_dir"] == "/tmp/root/g001-c000/eval"
+    assert cand["init_model_dir"] == "/tmp/prev"
+    assert cand["train_seeds"] == [8201, 8202, 8203, 8204]
+    assert cand["arch"] == "set"
+    assert cand["training_rng"] == 2
+    assert cand["iters"] == 3 and cand["eps_per_iter"] == 4 and cand["steps"] == 120
+
+
+def test_prepare_explicit_candidates_rejects_traversal_id():
+    gen = _generation()
+    with pytest.raises(ValueError, match="candidate_id"):
+        cl.prepare_explicit_candidates(
+            [{"candidate_id": "../bad", "arch": "fixed", "training_rng": 0}],
+            gen, "/tmp/root")
+
+
+def test_arch_cmd_honors_candidate_specific_budget(monkeypatch):
+    monkeypatch.setattr(cl, "source_commit", lambda: "deadbeef")
+    gen = cl.build_generation("pool", 1, ("discovery", "finite"), _plan())
+    cand = {
+        "arch": "set", "training_rng": 3,
+        "out_dir": "/tmp/out", "eval_dir": "/tmp/out/eval",
+        "iters": 3, "eps_per_iter": 4, "steps": 120,
+    }
+    train = cl._arch_cmd("train", cand, gen, scorer="s.pkl", steps=400,
+                         threads=2, iters=6, eps_per_iter=2, experiment_tag="t")
+    assert train[train.index("--steps") + 1] == "120"
+    assert train[train.index("--iters") + 1] == "3"
+    assert train[train.index("--eps-per-iter") + 1] == "4"
+    assert train[train.index("--seed") + 1] == "3"
+    eval_cmd = cl._arch_cmd("eval", cand, gen, scorer="s.pkl", steps=400,
+                            threads=2, iters=6, eps_per_iter=2,
+                            experiment_tag="t")
+    assert eval_cmd[eval_cmd.index("--steps") + 1] == "120"
+
+
+def test_run_evolution_candidate_provider_sees_history(monkeypatch, tmp_path):
+    monkeypatch.setattr(cl, "source_commit", lambda: "deadbeef")
+    seen = []
+
+    def provider(generation, init_model_dir, history):
+        seen.append((generation["generation"], list(history), init_model_dir))
+        n = generation["generation"]
+        return [{
+            "candidate_id": f"llm-g{n}-c000",
+            "params": {"arch": "set", "training_rng": n - 1, "iters": 2,
+                       "eps_per_iter": 4, "steps": 60},
+            "llm": {"provider": "ollama", "model": "qwen2.5:3b"},
+        }]
+
+    def fake_eval(cand, generation, thresholds, **kw):
+        return {
+            "decision": "reject", "arch": cand["arch"],
+            "training_rng": cand["training_rng"],
+            "params": {"iters": cand["iters"],
+                       "eps_per_iter": cand["eps_per_iter"],
+                       "steps": cand["steps"]},
+            "llm": cand.get("llm"),
+            "new": {"mean": -1.0, "bootstrap_95": [-2.0, 0.0]},
+            "old": {"mean": 0.0}, "retention": {"mean": 0.0},
+            "actor_sha256": "h",
+        }
+
+    monkeypatch.setattr(cl, "evaluate_candidate", fake_eval)
+    evo = cl.run_evolution(
+        cycle_prefix="demo", pool_id="pool", generations=2, base_plan=_plan(),
+        arch="fixed", training_rngs=(0,), thresholds=cl.GateThresholds(),
+        scorer="s.pkl", steps=10, threads=1, iters=1, eps_per_iter=2,
+        manifest_dir=tmp_path, candidate_provider=provider, dry_run=True)
+    assert evo["status"] == "complete"
+    assert seen[0][1] == []
+    assert len(seen[1][1]) == 1
+    assert seen[1][1][0]["generation"] == 1
+    assert seen[1][1][0]["status"] == "rejected"
+    assert seen[1][1][0]["candidates"][0]["llm"]["provider"] == "ollama"
+    g1 = json.loads((tmp_path / "demo-g1" / "cycle_manifest.json").read_text())
+    assert g1["candidates"][0]["candidate_id"] == "llm-g1-c000"
+    assert g1["candidates"][0]["steps"] == 60
+    assert g1["decisions"][0]["params"]["steps"] == 60
