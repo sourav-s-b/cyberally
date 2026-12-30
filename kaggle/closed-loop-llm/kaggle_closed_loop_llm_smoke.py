@@ -57,15 +57,26 @@ def ensure_ollama():
     ollama = shutil.which("ollama")
     if ollama is None:
         print("[setup] ollama missing; installing local Ollama binary", flush=True)
+        if shutil.which("zstd") is None:
+            apt_prefix = [] if os.geteuid() == 0 else ["sudo"]
+            run(apt_prefix + ["apt-get", "update", "-qq"], check=False)
+            run(apt_prefix + ["apt-get", "install", "-y", "-qq", "zstd"], check=False)
         run(["bash", "-lc", "curl -fsSL https://ollama.com/install.sh | sh"], check=False)
         ollama = shutil.which("ollama")
         if ollama is None and os.access("/usr/local", os.W_OK):
-            run([
-                "bash", "-lc",
-                "mkdir -p /tmp/ollama-dl && cd /tmp/ollama-dl && "
-                "curl -fL https://ollama.com/download/ollama-linux-amd64.tgz -o ollama.tgz && "
-                "tar -xzf ollama.tgz -C /usr/local",
-            ])
+            if shutil.which("zstd"):
+                run([
+                    "bash", "-lc",
+                    "curl -fL https://ollama.com/download/ollama-linux-amd64.tar.zst | "
+                    "zstd -d | tar -xf - -C /usr/local",
+                ])
+            else:
+                run([
+                    "bash", "-lc",
+                    "mkdir -p /tmp/ollama-dl && cd /tmp/ollama-dl && "
+                    "curl -fL https://ollama.com/download/ollama-linux-amd64.tgz -o ollama.tgz && "
+                    "tar -xzf ollama.tgz -C /usr/local",
+                ])
             ollama = shutil.which("ollama")
         if ollama is None:
             raise SystemExit("failed to install Ollama binary")
