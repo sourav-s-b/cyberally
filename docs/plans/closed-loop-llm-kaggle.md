@@ -207,4 +207,9 @@ Recorded real runs:
   1 iter × 2 eps × 40 steps): Ollama proposed `fixed`, rng 0, and drove real
   CAGE4 train/eval; gate rejected (new-suite mean 0.0, CI [−0.75, 0.75]).
 - v5 (4 generations × 3 candidates, `qwen2.5:3b`, `--device cuda`,
-  `--seed-hold-generations 2`): pending completion; results to be recorded.
+  `--seed-hold-generations 2`): GPU detected (Tesla T4, torch 2.11.0+cu130),
+  `ollama pull qwen2.5:3b` succeeded, but `/api/tags` returned no models even
+  with the custom `OLLAMA_MODELS` path. v6 drops the custom model-dir override,
+  prints raw `/api/tags`/`ollama list`/model-store diagnostics, runs a direct
+  `/api/chat` smoke before training, and falls back to `/api/show` in the
+  candidate client if `/api/tags` omits an otherwise working model.

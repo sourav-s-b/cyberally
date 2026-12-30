@@ -299,19 +299,45 @@ class OllamaCandidateClient:
         return json.loads(raw)
 
     def check_model(self) -> dict:
-        models = self._json("/api/tags")["models"]
+        tags = self._json("/api/tags")
+        models = tags.get("models", [])
+        if isinstance(models, dict):
+            models = list(models.values())
         matches = [
-            m for m in models if m.get("name") == self.config.model
+            m for m in models
+            if isinstance(m, dict)
+            and self.config.model in (m.get("name"), m.get("model"))
         ]
-        if len(matches) != 1 or matches[0].get("remote_host") or matches[0].get(
-            "remote_model"
-        ):
+        if len(matches) > 1:
             raise ValueError(
                 "model must be an installed local model; use its exact name from ollama list"
             )
+        digest = None
+        listed = False
+        if len(matches) == 1:
+            match = matches[0]
+            if match.get("remote_host") or match.get("remote_model"):
+                raise ValueError(
+                    "model must be an installed local model; use its exact name from ollama list"
+                )
+            digest = match.get("digest")
+            listed = True
+        else:
+            # Some Ollama builds can serve an installed model via /api/chat
+            # while /api/tags returns an empty list. Confirm installation via
+            # /api/show rather than accepting an unverified model name.
+            info = self._json("/api/show", {"model": self.config.model})
+            modelfile = info.get("modelfile") if isinstance(info, dict) else None
+            if isinstance(modelfile, str):
+                for line in modelfile.splitlines():
+                    line = line.strip()
+                    if line.startswith("FROM ") and "sha256-" in line:
+                        digest = line.rsplit("sha256-", 1)[-1].split()[0]
+                        break
         info = {
             "model": self.config.model,
-            "digest": matches[0].get("digest"),
+            "digest": digest,
+            "listed_in_tags": listed,
             "ollama_version": self._json("/api/version").get("version"),
         }
         self.model_info = info

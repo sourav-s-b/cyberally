@@ -43,13 +43,34 @@ def run(cmd, cwd=None, check=True, env=None):
     return r.returncode
 
 
-def endpoint_ready(endpoint):
+def http_json(method, path, payload=None, timeout=10):
+    data = None if payload is None else json.dumps(payload).encode("utf-8")
+    request = urllib.request.Request(
+        OLLAMA_ENDPOINT.rstrip("/") + path, data=data, method=method,
+        headers={"Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(request, timeout=timeout) as resp:
+        return json.loads(resp.read(1024 * 1024))
+
+
+def endpoint_ready(endpoint=None):
     try:
-        with urllib.request.urlopen(endpoint.rstrip("/") + "/api/tags", timeout=2) as resp:
-            data = json.loads(resp.read(1024 * 1024))
-        return data
+        return http_json("GET", "/api/version", timeout=2)
     except Exception:
         return None
+
+
+def installed_models(tags):
+    models = (tags or {}).get("models", [])
+    if isinstance(models, dict):
+        models = list(models.values())
+    out = {}
+    for item in models:
+        if isinstance(item, dict):
+            for key in ("name", "model"):
+                if item.get(key):
+                    out[str(item[key])] = item
+    return out
 
 
 def ensure_ollama():
@@ -83,11 +104,10 @@ def ensure_ollama():
         if ollama is None:
             raise SystemExit("failed to install Ollama binary")
 
-    models_dir = WORK / ".ollama" / "models"
-    models_dir.mkdir(parents=True, exist_ok=True)
+    # Use Ollama's default model store under HOME instead of overriding
+    # OLLAMA_MODELS; pulls and /api/tags must see the same store.
     env = os.environ.copy()
     env["OLLAMA_HOST"] = OLLAMA_ENDPOINT
-    env["OLLAMA_MODELS"] = str(models_dir)
 
     tags = endpoint_ready(OLLAMA_ENDPOINT)
     if tags is None:
@@ -108,25 +128,69 @@ def ensure_ollama():
             tail = log_path.read_text(errors="replace")[-2000:] if log_path.exists() else ""
             raise SystemExit(f"ollama serve failed to become ready:\n{tail}")
 
-    def installed_models(payload):
-        out = set()
-        for item in (payload or {}).get("models", []):
-            if isinstance(item, dict):
-                for key in ("name", "model"):
-                    if item.get(key):
-                        out.add(str(item[key]))
-        return out
+    def tags_payload():
+        try:
+            return http_json("GET", "/api/tags", timeout=30)
+        except Exception as exc:
+            return {"error": repr(exc), "models": []}
 
+    tags = tags_payload()
     names = installed_models(tags)
+    print(f"[setup] ollama tags before pull: {sorted(names)}", flush=True)
     if OLLAMA_MODEL not in names:
         print(f"[setup] pulling ollama model {OLLAMA_MODEL}", flush=True)
         run([ollama, "pull", OLLAMA_MODEL], env=env)
-    tags = endpoint_ready(OLLAMA_ENDPOINT) or {"models": []}
+
+    tags = tags_payload()
+    for _ in range(5):
+        names = installed_models(tags)
+        if OLLAMA_MODEL in names:
+            break
+        time.sleep(1)
+        tags = tags_payload()
     names = installed_models(tags)
-    if OLLAMA_MODEL not in names:
+    print(f"[setup] /api/tags after pull: {json.dumps(tags)[:2000]}", flush=True)
+    printed = subprocess.run(
+        [ollama, "list"], env=env, text=True, capture_output=True
+    )
+    print(f"[setup] ollama list rc={printed.returncode}:\n{printed.stdout}\n{printed.stderr}", flush=True)
+    models_dir = Path.home() / ".ollama" / "models"
+    files = []
+    if models_dir.exists():
+        for path in list(models_dir.rglob("*"))[:80]:
+            if path.is_file():
+                files.append(f"{path.relative_to(models_dir)}({path.stat().st_size})")
+    print(f"[setup] model store {models_dir}: {files[:40]}", flush=True)
+
+    smoke_ok = False
+    smoke_error = None
+    try:
+        smoke = http_json(
+            "POST", "/api/chat",
+            {
+                "model": OLLAMA_MODEL,
+                "messages": [{"role": "user", "content": "Reply with OK"}],
+                "stream": False,
+                "options": {"num_predict": 8, "temperature": 0},
+            },
+            timeout=180,
+        )
+        smoke_ok = smoke.get("done") is True
+        print(f"[setup] ollama smoke text: {json.dumps(smoke)[:500]}", flush=True)
+    except Exception as exc:
+        smoke_error = repr(exc)
+        print(f"[setup] ollama smoke failed: {smoke_error}", flush=True)
+
+    if not smoke_ok:
         raise SystemExit(
-            f"ollama model {OLLAMA_MODEL} is not installed after pull; "
-            f"tags={sorted(names)}"
+            f"ollama model {OLLAMA_MODEL} failed a direct /api/chat smoke test; "
+            f"tags={sorted(names)} error={smoke_error}"
+        )
+    if OLLAMA_MODEL not in names:
+        print(
+            f"[setup] warning: {OLLAMA_MODEL} responds to /api/chat but is absent "
+            f"from /api/tags; continuing with digest fallback",
+            flush=True,
         )
     print(f"[setup] ollama model ready: {OLLAMA_MODEL}", flush=True)
 

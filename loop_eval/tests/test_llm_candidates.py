@@ -251,3 +251,29 @@ def test_run_evolution_candidate_provider_sees_history(monkeypatch, tmp_path):
     assert g1["candidates"][0]["candidate_id"] == "llm-g1-c000"
     assert g1["candidates"][0]["steps"] == 60
     assert g1["decisions"][0]["params"]["steps"] == 60
+
+def test_check_model_accepts_model_field_and_show_fallback():
+    class _Client(lc.OllamaCandidateClient):
+        def __init__(self, responses):
+            super().__init__(lc.OllamaCandidateConfig(model="qwen2.5:3b"))
+            self.responses = list(responses)
+
+        def _json(self, path, payload=None):
+            return self.responses.pop(0)
+
+    client = _Client([
+        {"models": [{"model": "qwen2.5:3b", "digest": "abc"}]},
+        {"version": "0.40.26"},
+    ])
+    info = client.check_model()
+    assert info["digest"] == "abc"
+    assert info["listed_in_tags"] is True
+
+    fallback = _Client([
+        {"models": []},
+        {"modelfile": "FROM /x/blobs/sha256-5ee4f07cdb9b"},
+        {"version": "0.40.26"},
+    ])
+    info = fallback.check_model()
+    assert info["digest"] == "5ee4f07cdb9b"
+    assert info["listed_in_tags"] is False
