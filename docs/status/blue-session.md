@@ -3706,7 +3706,7 @@ gates can promote a candidate. The driver now also supports `--device
 cpu|cuda` and `--seed-hold-generations N` so generations can reuse a fixed
 training/eval block for several generations before shifting seeds.
 
-Tests: `loop_eval/tests` 65 passed, 1 skipped. Local Ollama dry-run with
+Tests: `loop_eval/tests` 66 passed, 1 skipped. Local Ollama dry-run with
 `qwen2.5:3b` accepted 2/2 valid candidates and showed their parameters in the
 actual train/eval commands. Local real tiny run (1 generation × 1 candidate,
 1 iter × 2 eps × 40 steps) accepted the Ollama proposal and completed real
@@ -3717,8 +3717,12 @@ provider, no LLM) completed and both generations were rejected by the gate
 (gen-1 new mean −9.75, CI [−35.25, 9.5]; gen-2 new mean −13.5, CI
 [−35.25, −1.75], old regression −11.5). v3 failed on missing `zstd`; v4 pulled
 `qwen2.5:3b` but its `/api/tags` readiness check only read `name` while newer
-Ollama may return `model`. Both setup issues are fixed; the next kernel run
-(v5) uses 4 generations × 3 candidates, `--device cuda`,
-`--seed-hold-generations 2`, and LLM bounds `iters<=4`, `eps_per_iter<=2`,
-`steps<=200`. No LLM candidate has been promoted; do not claim a proven
-self-evolving winner.
+Ollama may return `model`. v5 detected Tesla T4 CUDA and pulled `qwen2.5:3b`,
+but `/api/tags` was empty after pull with the custom `OLLAMA_MODELS` path, so
+setup exited before training. v6 removes the custom model-dir override, adds
+raw tag/list/store diagnostics and a direct `/api/chat` smoke test before
+training, and falls back to `/api/show` in the candidate client when
+`/api/tags` omits a working local model. v6 uses 4 generations × 3 candidates,
+`--device cuda`, `--seed-hold-generations 2`, and LLM bounds `iters<=4`,
+`eps_per_iter<=2`, `steps<=200`. No LLM candidate has been promoted; do not
+claim a proven self-evolving winner.
