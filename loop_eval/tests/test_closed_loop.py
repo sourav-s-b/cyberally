@@ -8,6 +8,13 @@ import pytest
 from loop_eval import closed_loop as cl
 
 
+def _compact_plan():
+    """Production-shaped seed block (8201-8210, span 10, inside safe window)."""
+    return cl.SeedPlan(train=(8201, 8202, 8203, 8204),
+                       new_eval=(8205, 8206), old_eval=(8207, 8208),
+                       retention=(8209, 8210))
+
+
 def _plan(**over):
     base = dict(train=(8465, 8466), new_eval=(8417, 8418),
                 old_eval=(8419, 8420), retention=(8421, 8422))
@@ -188,14 +195,32 @@ def test_generate_candidates_carries_init_model_dir(monkeypatch):
 
 
 def test_offset_plan_is_disjoint_and_deterministic():
-    p1 = cl._offset_plan(_plan(), 1)
-    p2 = cl._offset_plan(_plan(), 2)
-    assert p1 == _plan()
-    assert p2.train == (8475, 8476)
+    base = _compact_plan()
+    p1 = cl._offset_plan(base, 1)
+    p2 = cl._offset_plan(base, 2)
+    assert p1 == base
+    assert p2.train == (8211, 8212, 8213, 8214)
+    assert p2.new_eval == (8215, 8216)
     # no overlap across generations for this base
     flat1 = {s for suite in p1.suites().values() for s in suite}
     flat2 = {s for suite in p2.suites().values() for s in suite}
     assert flat1.isdisjoint(flat2)
+
+
+def test_offset_plan_keeps_train_seeds_disjoint_from_earlier_eval():
+    base = _compact_plan()
+    blocks = [cl._offset_plan(base, g, hold_generations=2)
+              for g in range(1, 5)]
+    # gen1/gen2 share the base block (hold 2); gen3/gen4 share the next block.
+    assert blocks[0] == blocks[1] == base
+    assert blocks[2] == blocks[3]
+    assert blocks[2].train == (8211, 8212, 8213, 8214)
+    earlier_eval = (set(base.new_eval) | set(base.old_eval)
+                    | set(base.retention))
+    assert set(blocks[2].train).isdisjoint(earlier_eval)
+    flat0 = {s for suite in blocks[0].suites().values() for s in suite}
+    flat2 = {s for suite in blocks[2].suites().values() for s in suite}
+    assert flat0.isdisjoint(flat2)
 
 
 def test_run_evolution_three_generations_carries_promoted(monkeypatch, tmp_path):
@@ -213,9 +238,10 @@ def test_run_evolution_three_generations_carries_promoted(monkeypatch, tmp_path)
 
     monkeypatch.setattr(cl, "run_cycle", fake_run_cycle)
     evo = cl.run_evolution(
-        cycle_prefix="demo", pool_id="pool", generations=3, base_plan=_plan(),
+        cycle_prefix="demo", pool_id="pool", generations=3,
+        base_plan=_compact_plan(),
         arch="fixed", training_rngs=(0,), thresholds=cl.GateThresholds(),
-        scorer="s.pkl", steps=10, threads=1, iters=1, eps_per_iter=2,
+        scorer="s.pkl", steps=200, threads=1, iters=50, eps_per_iter=8,
         manifest_dir=tmp_path, dry_run=True)
 
     assert evo["status"] == "complete"
@@ -265,9 +291,10 @@ def test_run_evolution_carries_forward_last_promoted_on_reject(monkeypatch, tmp_
 
     monkeypatch.setattr(cl, "run_cycle", fake_run_cycle)
     evo = cl.run_evolution(
-        cycle_prefix="demo", pool_id="pool", generations=3, base_plan=_plan(),
+        cycle_prefix="demo", pool_id="pool", generations=3,
+        base_plan=_compact_plan(),
         arch="fixed", training_rngs=(0,), thresholds=cl.GateThresholds(),
-        scorer="s.pkl", steps=10, threads=1, iters=1, eps_per_iter=2,
+        scorer="s.pkl", steps=200, threads=1, iters=50, eps_per_iter=8,
         manifest_dir=tmp_path, dry_run=True)
     assert evo["status"] == "complete"
     assert seen[0] is None
@@ -308,11 +335,11 @@ def test_main_evolve_dry_run_cli(tmp_path, monkeypatch):
     rc = cl.main([
         "evolve", "--cycle-prefix", "demo", "--generations", "2",
         "--manifest-dir", str(tmp_path), "--dry-run",
-        "--train-seeds", "8465", "8466",
-        "--new-eval-seeds", "8417", "8418",
-        "--old-eval-seeds", "8419", "8420",
-        "--retention-seeds", "8421", "8422",
-        "--steps", "10", "--iters", "1", "--eps-per-iter", "2",
+        "--train-seeds", "8201", "8202", "8203", "8204",
+        "--new-eval-seeds", "8205", "8206",
+        "--old-eval-seeds", "8207", "8208",
+        "--retention-seeds", "8209", "8210",
+        "--steps", "200", "--iters", "50", "--eps-per-iter", "8",
         "--attacker-kind", "llm", "--llm-models", "qwen2.5:3b",
     ])
     assert rc == 0
@@ -378,10 +405,11 @@ def test_gate_thresholds_reject_unknown_retention_gate():
         cl.GateThresholds(retention_gate="bogus")
 
 
-def test_offset_plan_custom_step_and_evolution_threading(monkeypatch, tmp_path):
-    plan2 = cl._offset_plan(_plan(), 2, step=30)
-    assert plan2.train == (8495, 8496)
-    assert plan2.new_eval == (8447, 8448)
+def test_offset_plan_auto_span_and_evolution_threading(monkeypatch, tmp_path):
+    base = _compact_plan()
+    plan2 = cl._offset_plan(base, 2)
+    assert plan2.train == (8211, 8212, 8213, 8214)
+    assert plan2.new_eval == (8215, 8216)
     cl.validate_seed_plan(plan2)
 
     seen = []
@@ -395,24 +423,42 @@ def test_offset_plan_custom_step_and_evolution_threading(monkeypatch, tmp_path):
     monkeypatch.setattr(cl, "run_cycle", fake_run_cycle)
     cl.run_evolution(
         cycle_prefix="demo", pool_id="pool", generations=2,
-        base_plan=_plan(), arch="fixed", training_rngs=(0,),
-        thresholds=cl.GateThresholds(), scorer="s.pkl", steps=10,
-        threads=1, iters=1, eps_per_iter=2, manifest_dir=tmp_path,
-        seed_offset_step=30, dry_run=True)
-    assert seen[0]["train"] == [8465, 8466]
-    assert seen[1]["train"] == [8495, 8496]
+        base_plan=base, arch="fixed", training_rngs=(0,),
+        thresholds=cl.GateThresholds(), scorer="s.pkl", steps=200,
+        threads=1, iters=50, eps_per_iter=8, manifest_dir=tmp_path,
+        dry_run=True)
+    assert seen[0]["train"] == [8201, 8202, 8203, 8204]
+    assert seen[1]["train"] == [8211, 8212, 8213, 8214]
 
 
 def test_offset_plan_can_hold_seed_block_for_multiple_generations():
-    p1 = cl._offset_plan(_plan(), 1, step=3, hold_generations=2)
-    p2 = cl._offset_plan(_plan(), 2, step=3, hold_generations=2)
-    p3 = cl._offset_plan(_plan(), 3, step=3, hold_generations=2)
-    p4 = cl._offset_plan(_plan(), 4, step=3, hold_generations=2)
-    assert p1 == p2
+    base = _compact_plan()
+    p1 = cl._offset_plan(base, 1, hold_generations=2)
+    p2 = cl._offset_plan(base, 2, hold_generations=2)
+    p3 = cl._offset_plan(base, 3, hold_generations=2)
+    p4 = cl._offset_plan(base, 4, hold_generations=2)
+    p5 = cl._offset_plan(base, 5, hold_generations=2)
+    assert p1 == p2 == base
     assert p3 == p4
-    assert p3.train == (8468, 8469)
+    assert p3.train == (8211, 8212, 8213, 8214)
+    assert p5.train == (8221, 8222, 8223, 8224)
     with pytest.raises(ValueError, match="hold_generations"):
-        cl._offset_plan(_plan(), 1, hold_generations=0)
+        cl._offset_plan(base, 1, hold_generations=0)
+
+
+def test_arch_cmd_uses_fixed_horizon_for_all_candidates(monkeypatch):
+    monkeypatch.setattr(cl, "source_commit", lambda: "deadbeef")
+    gen = cl.build_generation("pool", 1, ("discovery", "finite"), _plan())
+    cand = cl.generate_candidates(gen, "fixed", (0,), "out")[0]
+    cand["steps"] = 20
+    cmd = cl._arch_cmd("train", cand, gen, scorer="s.pkl", steps=200,
+                       threads=1, iters=50, eps_per_iter=8,
+                       experiment_tag="t")
+    assert cmd[cmd.index("--steps") + 1] == "200"
+    eval_cmd = cl._arch_cmd("eval", cand, gen, scorer="s.pkl", steps=200,
+                            threads=1, iters=50, eps_per_iter=8,
+                            experiment_tag="t")
+    assert eval_cmd[eval_cmd.index("--steps") + 1] == "200"
 
 
 def test_arch_cmd_includes_device(monkeypatch):
@@ -442,15 +488,14 @@ def test_run_evolution_threads_device_and_seed_hold(monkeypatch, tmp_path):
     monkeypatch.setattr(cl, "run_cycle", fake_run_cycle)
     evo = cl.run_evolution(
         cycle_prefix="demo", pool_id="pool", generations=4,
-        base_plan=_plan(), arch="fixed", training_rngs=(0,),
-        thresholds=cl.GateThresholds(), scorer="s.pkl", steps=10,
-        threads=1, iters=1, eps_per_iter=2, manifest_dir=tmp_path,
-        seed_offset_step=3, seed_hold_generations=2, device="cuda",
-        dry_run=True)
+        base_plan=_compact_plan(), arch="fixed", training_rngs=(0,),
+        thresholds=cl.GateThresholds(), scorer="s.pkl", steps=200,
+        threads=1, iters=50, eps_per_iter=8, manifest_dir=tmp_path,
+        seed_hold_generations=2, device="cuda", dry_run=True)
     assert [x[0] for x in seen] == [1, 2, 3, 4]
     assert seen[0][1] == seen[1][1]
     assert seen[2][1] == seen[3][1]
-    assert seen[2][1][0] == seen[0][1][0] + 3
+    assert seen[2][1][0] == seen[0][1][0] + 10
     assert all(x[2] == "cuda" for x in seen)
     assert evo["seed_hold_generations"] == 2
     assert evo["device"] == "cuda"

@@ -27,7 +27,6 @@ OLD_SEEDS = [int(x) for x in os.environ.get(
 RETENTION_SEEDS = [int(x) for x in os.environ.get(
     "CYBERALLY_RETENTION_SEEDS",
     " ".join(str(s) for s in range(8221, 8229))).split()]
-SEED_OFFSET_STEP = int(os.environ.get("CYBERALLY_SEED_OFFSET_STEP", "30"))
 RETENTION_GATE = os.environ.get("CYBERALLY_RETENTION_GATE", "credible")
 MAX_REGRESSION = float(os.environ.get("CYBERALLY_MAX_REGRESSION", "10.0"))
 MANIFEST_DIR = "/kaggle/working/closed_loop"
@@ -94,7 +93,7 @@ log(f"source={src} work={work}")
 log(f"config: generations={GENERATIONS} iters={ITERS} "
     f"eps_per_iter={EPS_PER_ITER} threads={THREADS}")
 log(f"seed plan: train={TRAIN_SEEDS} new={NEW_SEEDS} old={OLD_SEEDS} "
-    f"retention={RETENTION_SEEDS} offset_step={SEED_OFFSET_STEP}")
+    f"retention={RETENTION_SEEDS} offset=auto")
 log(f"gate: retention_gate={RETENTION_GATE} "
     f"max_regression={MAX_REGRESSION}")
 
@@ -138,7 +137,6 @@ cmd = [
     "--new-eval-seeds", *[str(s) for s in NEW_SEEDS],
     "--old-eval-seeds", *[str(s) for s in OLD_SEEDS],
     "--retention-seeds", *[str(s) for s in RETENTION_SEEDS],
-    "--seed-offset-step", str(SEED_OFFSET_STEP),
     "--retention-gate", RETENTION_GATE,
     "--max-regression", str(MAX_REGRESSION),
 ]
@@ -225,7 +223,7 @@ config = {
     "seed_plan_base": {
         "train": TRAIN_SEEDS, "new": NEW_SEEDS,
         "old": OLD_SEEDS, "retention": RETENTION_SEEDS},
-    "seed_offset_step": SEED_OFFSET_STEP,
+    "seed_offset": "auto",
     "retention_gate": RETENTION_GATE,
     "max_regression": MAX_REGRESSION,
 }

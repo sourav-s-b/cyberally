@@ -20,7 +20,6 @@ import argparse
 import hashlib
 import json
 import os
-import random
 import sys
 import time
 from pathlib import Path
@@ -32,6 +31,7 @@ if str(ROOT) not in sys.path:
 from loop_eval.closed_loop import (  # noqa: E402
     GateThresholds,
     SeedPlan,
+    plan_offset,
     run_evolution,
     validate_seed_plan,
 )
@@ -55,16 +55,20 @@ def bounded_candidates(
     generation: int,
     n: int,
     *,
+    arch: str,
+    training_rng: int,
     rng_seed: int,
     steps: int,
     iters: int,
     eps_per_iter: int,
 ) -> list[dict]:
-    rng = random.Random(rng_seed + generation * 1000)
-    arches = ["fixed", "set", "hybrid"]
+    """Emit the same fixed configuration for every generation.
+
+    The LLM loop stays off until this single fixed config reliably beats the
+    untrained heuristic. ``rng_seed`` only varies the prompt hash label.
+    """
     candidates = []
     for i in range(n):
-        arch = arches[i % len(arches)]
         cand = {
             "schema_version": "cyberally-llm-candidate-v1",
             "candidate_id": f"g{generation:03d}-c{i:03d}",
@@ -75,7 +79,7 @@ def bounded_candidates(
             "base": "strict_lancer",
             "params": {
                 "arch": arch,
-                "training_rng": rng.choice([0, 1, 2, 3, 4]),
+                "training_rng": training_rng,
                 "iters": iters,
                 "eps_per_iter": eps_per_iter,
                 "steps": steps,
@@ -117,7 +121,6 @@ def maybe_real_evolve(args, out: Path, plan: SeedPlan, thresholds: GateThreshold
         attacker_pool_paths={},
         llm_models=tuple(args.llm_models),
         init_model_dir=args.init_model_dir,
-        seed_offset_step=args.seed_offset_step,
         seed_hold_generations=args.seed_hold_generations,
         stop_on_reject=args.stop_on_reject,
         device=args.device,
@@ -130,23 +133,24 @@ def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--mode", choices=["dry-run", "run"], default="dry-run")
     p.add_argument("--generations", type=int, default=10)
-    p.add_argument("--candidates-per-generation", type=int, default=8)
+    p.add_argument("--candidates-per-generation", type=int, default=1)
     p.add_argument("--cycle-prefix", default="kaggle-llm")
     p.add_argument("--pool-id", default="blue-scenario-pool-closed-loop")
     p.add_argument("--arch", default="fixed", choices=["fixed", "set", "hybrid"])
     p.add_argument("--training-rngs", type=int, nargs="+", default=[0])
-    # Defaults fit 20 generations with step=3 inside the 8201-8300 safe window.
+    # Each generation block shifts by the full seed-plan span (10), so
+    # train/eval seeds stay disjoint across generations inside 8201-8300
+    # (up to 10 generations with --seed-hold-generations 1, or 20 with 2).
     p.add_argument("--train-seeds", type=int, nargs="+", default=[8201, 8202, 8203, 8204])
     p.add_argument("--new-eval-seeds", type=int, nargs="+", default=[8205, 8206])
     p.add_argument("--old-eval-seeds", type=int, nargs="+", default=[8207, 8208])
     p.add_argument("--retention-seeds", type=int, nargs="+", default=[8209, 8210])
-    p.add_argument("--seed-offset-step", type=int, default=3)
     p.add_argument("--seed-hold-generations", type=int, default=1)
     p.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
-    p.add_argument("--steps", type=int, default=400)
+    p.add_argument("--steps", type=int, default=200)
     p.add_argument("--threads", type=int, default=1)
-    p.add_argument("--iters", type=int, default=6)
-    p.add_argument("--eps-per-iter", type=int, default=4)
+    p.add_argument("--iters", type=int, default=50)
+    p.add_argument("--eps-per-iter", type=int, default=8)
     p.add_argument("--scorer", default="blue/results/event_time_rl/scorer.pkl")
     p.add_argument("--max-regression", type=float, default=10.0)
     p.add_argument("--min-new-lower-bound", type=float, default=0.0)
@@ -170,9 +174,11 @@ def main() -> int:
     p.add_argument("--ollama-num-ctx", type=int, default=8192)
     p.add_argument("--ollama-num-predict", type=int, default=256)
     p.add_argument("--llm-max-training-rng", type=int, default=4)
-    p.add_argument("--llm-max-iters", type=int, default=4)
-    p.add_argument("--llm-max-eps-per-iter", type=int, default=4)
-    p.add_argument("--llm-min-steps", type=int, default=20)
+    p.add_argument("--llm-min-iters", type=int, default=50)
+    p.add_argument("--llm-max-iters", type=int, default=100)
+    p.add_argument("--llm-min-eps-per-iter", type=int, default=8)
+    p.add_argument("--llm-max-eps-per-iter", type=int, default=8)
+    p.add_argument("--llm-min-steps", type=int, default=200)
     p.add_argument("--llm-max-steps", type=int, default=200)
     p.add_argument("--out", default="/kaggle/working/closed_loop_llm")
     args = p.parse_args()
@@ -191,8 +197,8 @@ def main() -> int:
     validate_seed_plan(plan)
     # Preflight all shifted plans so a long Kaggle run fails fast, not mid-run.
     for gen in range(1, args.generations + 1):
-        block = (gen - 1) // args.seed_hold_generations
-        offset = block * args.seed_offset_step
+        offset = plan_offset(plan, generation=gen,
+                             hold_generations=args.seed_hold_generations)
         shifted = SeedPlan(
             train=tuple(s + offset for s in plan.train),
             new_eval=tuple(s + offset for s in plan.new_eval),
@@ -232,7 +238,9 @@ def main() -> int:
         try:
             bounds = CandidateBounds(
                 max_training_rng=args.llm_max_training_rng,
+                min_iters=args.llm_min_iters,
                 max_iters=args.llm_max_iters,
+                min_eps_per_iter=args.llm_min_eps_per_iter,
                 max_eps_per_iter=args.llm_max_eps_per_iter,
                 min_steps=args.llm_min_steps,
                 max_steps=args.llm_max_steps,
@@ -315,6 +323,8 @@ def main() -> int:
             accepted = bounded_candidates(
                 gen,
                 args.candidates_per_generation,
+                arch=args.arch,
+                training_rng=args.training_rngs[0] if args.training_rngs else 0,
                 rng_seed=args.rng_seed,
                 steps=args.steps,
                 iters=args.iters,

@@ -371,13 +371,14 @@ def _arch_cmd(mode: str, cand: dict, generation: dict, *,
     if device not in ("cpu", "cuda"):
         raise ValueError("device must be 'cpu' or 'cuda'")
     plan = generation["seed_plan"]
-    cand_steps = _candidate_int(cand, "steps", steps)
+    # The evaluation horizon is fixed for every candidate: use the shared
+    # ``steps`` value, ignoring any per-candidate ``steps``.
     cand_iters = _candidate_int(cand, "iters", iters)
     cand_eps = _candidate_int(cand, "eps_per_iter", eps_per_iter)
     base = [_python(), "-m", "blue.training.architecture_compare", mode,
             "--arch", cand["arch"], "--scorer", scorer,
             "--train-seeds", *map(str, plan["train"]),
-            "--steps", str(cand_steps), "--threads", str(threads),
+            "--steps", str(steps), "--threads", str(threads),
             "--device", device]
     if mode == "train":
         cmd = base + ["--out", cand["out_dir"], "--seed",
@@ -518,21 +519,42 @@ def _plan_from_args(args) -> SeedPlan:
                     retention=tuple(args.retention_seeds))
 
 
-def _offset_plan(base: SeedPlan, generation: int, *, step: int = 10,
-                 hold_generations: int = 1) -> SeedPlan:
-    """Deterministically offset a base seed plan per generation.
+def plan_offset(base: SeedPlan, *, generation: int,
+                hold_generations: int = 1) -> int:
+    """Per-generation seed offset that keeps generations disjoint.
 
-    Keeps suites disjoint within generation. With ``hold_generations > 1`` the
-    same seed block is reused for that many consecutive generations before
-    shifting, so a generation can consolidate learning on fixed training data
-    before the data block changes. Raises if a shifted plan hits a protected
-    block.
+    The offset advances by the full span of the base plan (max seed - min seed
+    + 1), so a shifted generation can never reuse a seed from the base plan or
+    from any other generation's train/new/old/retention suites.
     """
     if generation < 1:
         raise ValueError("generation must be >= 1")
     if hold_generations < 1:
         raise ValueError("hold_generations must be >= 1")
-    off = ((generation - 1) // hold_generations) * step
+    seeds = [s for suite in base.suites().values() for s in suite]
+    if not seeds:
+        raise ValueError("seed plan must not be empty")
+    span = max(seeds) - min(seeds) + 1
+    return ((generation - 1) // hold_generations) * span
+
+
+def _offset_plan(base: SeedPlan, generation: int, *,
+                 hold_generations: int = 1) -> SeedPlan:
+    """Deterministically offset a base seed plan per generation.
+
+    Keeps suites disjoint within generation and across generations: the offset
+    is derived from the base plan span so no seed can be reused for a different
+    suite or generation. With ``hold_generations > 1`` the same seed block is
+    reused for that many consecutive generations before shifting, so a
+    generation can consolidate learning on fixed training data before the data
+    block changes. Raises if a shifted plan hits a protected block.
+    """
+    if generation < 1:
+        raise ValueError("generation must be >= 1")
+    if hold_generations < 1:
+        raise ValueError("hold_generations must be >= 1")
+    off = plan_offset(base, generation=generation,
+                      hold_generations=hold_generations)
     def shift(xs: tuple[int, ...]) -> tuple[int, ...]:
         return tuple(int(x) + off for x in xs)
     plan = SeedPlan(train=shift(base.train), new_eval=shift(base.new_eval),
@@ -584,7 +606,6 @@ def run_evolution(*, cycle_prefix: str, pool_id: str, generations: int,
                   llm_models: tuple[str, ...] | list[str] = (),
                   init_model_dir: str | Path | None = None,
                   stop_on_reject: bool = False,
-                  seed_offset_step: int = 10,
                   seed_hold_generations: int = 1,
                   device: str = "cpu",
                   candidate_provider: Callable[[dict, str | None, list[dict]], list[dict]] | None = None,
@@ -623,7 +644,7 @@ def run_evolution(*, cycle_prefix: str, pool_id: str, generations: int,
     history: list[dict] = []
 
     for gen in range(1, generations + 1):
-        plan = _offset_plan(base_plan, gen, step=seed_offset_step,
+        plan = _offset_plan(base_plan, gen,
                             hold_generations=seed_hold_generations)
         validate_seed_plan(plan)
         cycle_id = f"{cycle_prefix}-g{gen}"
@@ -711,10 +732,10 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--old-eval-seeds", type=int, nargs="+", default=[8419, 8420])
     p.add_argument("--retention-seeds", type=int, nargs="+", default=[8421, 8422])
     p.add_argument("--scorer", default="blue/results/event_time_rl/scorer.pkl")
-    p.add_argument("--steps", type=int, default=400)
+    p.add_argument("--steps", type=int, default=200)
     p.add_argument("--threads", type=int, default=1)
-    p.add_argument("--iters", type=int, default=6)
-    p.add_argument("--eps-per-iter", type=int, default=4)
+    p.add_argument("--iters", type=int, default=50)
+    p.add_argument("--eps-per-iter", type=int, default=8)
     p.add_argument("--min-new-lower-bound", type=float, default=0.0)
     p.add_argument("--max-regression", type=float, default=10.0)
     p.add_argument("--retention-gate", choices=("mean", "credible"),
@@ -723,12 +744,11 @@ def parser() -> argparse.ArgumentParser:
                         "practically+statistically credible regression")
     p.add_argument("--bootstrap-reps", type=int, default=10000)
     p.add_argument("--bootstrap-seed", type=int, default=20261025)
-    p.add_argument("--seed-offset-step", type=int, default=10,
-                   help="Per-generation seed shift (default +10; must keep "
-                        "all shifted suites disjoint and unprotected)")
     p.add_argument("--seed-hold-generations", type=int, default=1,
                    help="Reuse the same seed block for this many generations "
-                        "before shifting (default 1 = shift every generation)")
+                        "before shifting (default 1 = shift every generation); "
+                        "the shift always spans the whole base plan so "
+                        "train/eval seeds stay disjoint across generations")
     p.add_argument("--device", choices=("cpu", "cuda"), default="cpu",
                    help="Torch device for PPO updates (default cpu)")
     p.add_argument("--manifest-dir", default="blue/results/closed_loop")
@@ -769,7 +789,6 @@ def main(argv: list[str] | None = None) -> int:
             llm_models=tuple(args.llm_models),
             init_model_dir=args.init_model_dir,
             stop_on_reject=args.stop_on_reject,
-            seed_offset_step=args.seed_offset_step,
             seed_hold_generations=args.seed_hold_generations,
             device=args.device,
             dry_run=args.dry_run)

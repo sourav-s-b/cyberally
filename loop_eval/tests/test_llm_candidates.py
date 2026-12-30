@@ -33,9 +33,9 @@ def _payload(**over):
     base = {
         "arch": "fixed",
         "training_rng": 1,
-        "iters": 2,
-        "eps_per_iter": 2,
-        "steps": 80,
+        "iters": 50,
+        "eps_per_iter": 8,
+        "steps": 200,
         "notes": "bounded proposal",
     }
     base.update(over)
@@ -67,7 +67,7 @@ class _FakeClient:
 def test_validate_candidate_accepts_bounded_payload():
     out = lc.validate_candidate_payload(_payload())
     assert out["arch"] == "fixed"
-    assert out["steps"] == 80
+    assert out["steps"] == 200
 
 
 @pytest.mark.parametrize(
@@ -78,7 +78,9 @@ def test_validate_candidate_accepts_bounded_payload():
         ({"training_rng": 9}, "invalid_training_rng"),
         ({"training_rng": True}, "invalid_training_rng"),
         ({"iters": 0}, "invalid_iters"),
-        ({"eps_per_iter": 3}, "must_be_even"),
+        ({"iters": 200}, "invalid_iters"),
+        ({"eps_per_iter": 3}, "invalid_eps_per_iter"),
+        ({"eps_per_iter": 10}, "invalid_eps_per_iter"),
         ({"steps": 5}, "invalid_steps"),
         ({"steps": 999}, "invalid_steps"),
     ],
@@ -100,7 +102,10 @@ def test_validate_candidate_rejects_missing_and_bad_notes():
 
 
 def test_custom_bounds_restrict_proposals_and_schema():
-    bounds = lc.CandidateBounds(max_iters=2, max_eps_per_iter=2, max_steps=120)
+    bounds = lc.CandidateBounds(
+        min_iters=1, max_iters=2,
+        min_eps_per_iter=2, max_eps_per_iter=2,
+        min_steps=20, max_steps=120)
     schema = bounds.json_schema()
     assert schema["properties"]["iters"]["maximum"] == 2
     assert schema["properties"]["steps"]["maximum"] == 120
@@ -109,16 +114,25 @@ def test_custom_bounds_restrict_proposals_and_schema():
     with pytest.raises(ValueError, match="invalid_iters"):
         lc.validate_candidate_payload(_payload(iters=3), bounds=bounds)
     with pytest.raises(ValueError, match="invalid_steps"):
-        lc.validate_candidate_payload(_payload(steps=121), bounds=bounds)
+        lc.validate_candidate_payload(
+            _payload(iters=2, eps_per_iter=2, steps=121), bounds=bounds)
     with pytest.raises(ValueError, match="range is invalid"):
         lc.CandidateBounds(min_steps=200, max_steps=20)
+    # Odd episode counts are still rejected when the custom range allows them.
+    odd_bounds = lc.CandidateBounds(
+        min_iters=1, max_iters=60,
+        min_eps_per_iter=2, max_eps_per_iter=8,
+        min_steps=20, max_steps=200)
+    with pytest.raises(ValueError, match="must_be_even"):
+        lc.validate_candidate_payload(
+            _payload(iters=50, eps_per_iter=3, steps=200), bounds=odd_bounds)
 
 
 def test_generate_ollama_candidates_logs_valid_and_rejected(tmp_path):
     client = _FakeClient([
         json.dumps(_payload()),
         json.dumps(_payload()),  # duplicate of first
-        json.dumps(_payload(arch="set", eps_per_iter=4, steps=120)),
+        json.dumps(_payload(arch="set", iters=75)),
     ])
     log_path = tmp_path / "llm_calls.jsonl"
     accepted, rejected = lc.generate_ollama_candidates(
@@ -127,7 +141,7 @@ def test_generate_ollama_candidates_logs_valid_and_rejected(tmp_path):
     assert len(rejected) == 1
     assert "duplicate_candidate" in rejected[0]["reason"]
     assert accepted[0]["llm"]["provider"] == "ollama"
-    assert accepted[0]["params"]["steps"] == 80
+    assert accepted[0]["params"]["steps"] == 200
     assert accepted[1]["params"]["arch"] == "set"
     lines = [json.loads(line) for line in log_path.read_text().splitlines()]
     assert [line["valid"] for line in lines] == [True, False, True]
@@ -188,24 +202,25 @@ def test_prepare_explicit_candidates_rejects_traversal_id():
             gen, "/tmp/root")
 
 
-def test_arch_cmd_honors_candidate_specific_budget(monkeypatch):
+def test_arch_cmd_fixed_horizon_with_candidate_budget(monkeypatch):
     monkeypatch.setattr(cl, "source_commit", lambda: "deadbeef")
     gen = cl.build_generation("pool", 1, ("discovery", "finite"), _plan())
     cand = {
         "arch": "set", "training_rng": 3,
         "out_dir": "/tmp/out", "eval_dir": "/tmp/out/eval",
-        "iters": 3, "eps_per_iter": 4, "steps": 120,
+        "iters": 75, "eps_per_iter": 8, "steps": 120,
     }
-    train = cl._arch_cmd("train", cand, gen, scorer="s.pkl", steps=400,
-                         threads=2, iters=6, eps_per_iter=2, experiment_tag="t")
-    assert train[train.index("--steps") + 1] == "120"
-    assert train[train.index("--iters") + 1] == "3"
-    assert train[train.index("--eps-per-iter") + 1] == "4"
+    train = cl._arch_cmd("train", cand, gen, scorer="s.pkl", steps=200,
+                         threads=2, iters=50, eps_per_iter=8, experiment_tag="t")
+    # The shared horizon wins over any per-candidate steps value.
+    assert train[train.index("--steps") + 1] == "200"
+    assert train[train.index("--iters") + 1] == "75"
+    assert train[train.index("--eps-per-iter") + 1] == "8"
     assert train[train.index("--seed") + 1] == "3"
-    eval_cmd = cl._arch_cmd("eval", cand, gen, scorer="s.pkl", steps=400,
-                            threads=2, iters=6, eps_per_iter=2,
+    eval_cmd = cl._arch_cmd("eval", cand, gen, scorer="s.pkl", steps=200,
+                            threads=2, iters=50, eps_per_iter=8,
                             experiment_tag="t")
-    assert eval_cmd[eval_cmd.index("--steps") + 1] == "120"
+    assert eval_cmd[eval_cmd.index("--steps") + 1] == "200"
 
 
 def test_run_evolution_candidate_provider_sees_history(monkeypatch, tmp_path):

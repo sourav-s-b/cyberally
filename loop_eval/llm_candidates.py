@@ -30,11 +30,11 @@ class CandidateBounds:
 
     min_training_rng: int = 0
     max_training_rng: int = 4
-    min_iters: int = 1
-    max_iters: int = 4
-    min_eps_per_iter: int = 2
-    max_eps_per_iter: int = 4
-    min_steps: int = 20
+    min_iters: int = 50
+    max_iters: int = 100
+    min_eps_per_iter: int = 8
+    max_eps_per_iter: int = 8
+    min_steps: int = 200
     max_steps: int = 200
 
     def __post_init__(self) -> None:

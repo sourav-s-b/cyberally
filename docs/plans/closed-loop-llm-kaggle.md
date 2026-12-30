@@ -98,14 +98,17 @@ For generation `g`:
 Runs orchestration + manifests only (`--dry-run`) to validate generation loop, seed disjointness, and artifact writing.
 
 ```bash
+# Defaults: deterministic single fixed config (LLM off), 200-step horizon,
+# 50 iterations x 8 episodes, generations 10, one candidate per generation.
 python scripts/kaggle_closed_loop_llm.py \
   --mode dry-run \
-  --generations 10 \
-  --candidates-per-generation 8 \
   --out /kaggle/working/closed_loop_llm
 ```
 
 ### Real with local Ollama (small, expensive)
+
+LLM proposals stay off by default until the fixed deterministic config
+reliably beats the untrained heuristic. To re-enable exploration:
 Requires CAGE4 + torch environment plus a local Ollama endpoint. The LLM is
 called only once per candidate proposal (JSON schema constrained); training and
 evaluation execute separately through `blue.training.architecture_compare`.
@@ -122,19 +125,25 @@ python scripts/kaggle_closed_loop_llm.py \
   --new-eval-seeds 8205 8206 \
   --old-eval-seeds 8207 8208 \
   --retention-seeds 8209 8210 \
-  --seed-offset-step 3 --seed-hold-generations 2 \
+  --seed-hold-generations 1 \
   --device cuda \
-  --llm-max-iters 4 --llm-max-eps-per-iter 2 --llm-max-steps 200 \
+  --iters 50 --eps-per-iter 8 --steps 200 \
+  --llm-min-iters 50 --llm-max-iters 100 \
+  --llm-min-eps-per-iter 8 --llm-max-eps-per-iter 8 \
+  --llm-min-steps 200 --llm-max-steps 200 \
   --out /kaggle/working/closed_loop_llm
 ```
 
-`--seed-hold-generations 2` reuses the same seed block for generations 1-2
-(base 8201-8210) and shifts only for generations 3-4 (+3). Combined with the
-LLM's per-candidate `iters`, a candidate can perform several PPO iterations on
-the same fixed training seeds before held-out evaluation; held-out evaluation
-suites remain disjoint from training seeds. `--device cuda` runs the PPO update
-on GPU when available (`--device cpu` forces CPU; the CybORG simulator itself
-remains CPU-bound).
+Seed offsets are derived automatically from the declared seed plan span
+(max base seed - min base seed + 1): `--seed-hold-generations` reuses the same
+seed block for that many generations, then shifts the entire block by the full
+span. With the default base (span 10) and `--seed-hold-generations 1`,
+generation 1 uses 8201-8210, generation 2 uses 8211-8220, and so on, so training
+and evaluation seeds never repeat across generations.
+Evaluation horizon (`--steps 200`) is fixed for every candidate; `iters` and
+`eps_per_iter` control PPO iterations on the fixed training seeds. `--device
+cuda` runs the PPO update on GPU when available (`--device cpu` forces CPU; the
+CybORG simulator itself remains CPU-bound).
 
 The LLM proposal step (`loop_eval/llm_candidates.py`) validates every response
 against a strict JSON schema: `arch` in `fixed|set|hybrid`, bounded

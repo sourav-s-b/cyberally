@@ -5,19 +5,22 @@ REPO = "https://github.com/sourav-s-b/cyberally.git"
 BRANCH = os.environ.get("CYBERALLY_BRANCH", "blue/closed-loop-llm-kaggle-plan")
 MODE = os.environ.get("CYBERALLY_MODE", "run")  # run|dry-run
 GENERATIONS = os.environ.get("CYBERALLY_GENERATIONS", "4")
-CANDIDATES = os.environ.get("CYBERALLY_CANDIDATES", "3")
-ITERS = os.environ.get("CYBERALLY_ITERS", "2")
-EPS_PER_ITER = os.environ.get("CYBERALLY_EPS_PER_ITER", "2")
+CANDIDATES = os.environ.get("CYBERALLY_CANDIDATES", "1")
+ITERS = os.environ.get("CYBERALLY_ITERS", "50")
+EPS_PER_ITER = os.environ.get("CYBERALLY_EPS_PER_ITER", "8")
 STEPS = os.environ.get("CYBERALLY_STEPS", "200")
 THREADS = os.environ.get("CYBERALLY_THREADS", "2")
 ARCH = os.environ.get("CYBERALLY_ARCH", "fixed")
 SEED = os.environ.get("CYBERALLY_TRAINING_RNGS", "0")
 TRAINING_RNGS = SEED.split()
+# LLM candidate loop stays off until a single fixed config reliably beats untrained.
 CANDIDATE_PROVIDER = os.environ.get(
-    "CYBERALLY_CANDIDATE_PROVIDER", "ollama" if MODE == "run" else "deterministic"
+    "CYBERALLY_CANDIDATE_PROVIDER", "deterministic"
 )
 DEVICE = os.environ.get("CYBERALLY_DEVICE", "cuda" if MODE == "run" else "cpu")
-SEED_HOLD_GENERATIONS = os.environ.get("CYBERALLY_SEED_HOLD_GENERATIONS", "2")
+# Default 1 shifts every generation's whole seed block so train/eval seeds
+# never repeat across generations.
+SEED_HOLD_GENERATIONS = os.environ.get("CYBERALLY_SEED_HOLD_GENERATIONS", "1")
 OLLAMA_MODEL = os.environ.get("CYBERALLY_OLLAMA_MODEL", "qwen2.5:3b")
 OLLAMA_ENDPOINT = os.environ.get("CYBERALLY_OLLAMA_ENDPOINT", "http://127.0.0.1:11434")
 OLLAMA_SEED = os.environ.get("CYBERALLY_OLLAMA_SEED", "42")
@@ -26,9 +29,11 @@ OLLAMA_MAX_REQUESTS = os.environ.get(
     "CYBERALLY_OLLAMA_MAX_REQUESTS", str(max(8, int(GENERATIONS) * int(CANDIDATES) * 2))
 )
 LLM_MAX_TRAINING_RNG = os.environ.get("CYBERALLY_LLM_MAX_TRAINING_RNG", "4")
-LLM_MAX_ITERS = os.environ.get("CYBERALLY_LLM_MAX_ITERS", "4")
-LLM_MAX_EPS_PER_ITER = os.environ.get("CYBERALLY_LLM_MAX_EPS_PER_ITER", "2")
-LLM_MIN_STEPS = os.environ.get("CYBERALLY_LLM_MIN_STEPS", "20")
+LLM_MIN_ITERS = os.environ.get("CYBERALLY_LLM_MIN_ITERS", "50")
+LLM_MAX_ITERS = os.environ.get("CYBERALLY_LLM_MAX_ITERS", "100")
+LLM_MIN_EPS_PER_ITER = os.environ.get("CYBERALLY_LLM_MIN_EPS_PER_ITER", "8")
+LLM_MAX_EPS_PER_ITER = os.environ.get("CYBERALLY_LLM_MAX_EPS_PER_ITER", "8")
+LLM_MIN_STEPS = os.environ.get("CYBERALLY_LLM_MIN_STEPS", "200")
 LLM_MAX_STEPS = os.environ.get("CYBERALLY_LLM_MAX_STEPS", STEPS)
 
 WORK = Path("/kaggle/working")
@@ -279,7 +284,6 @@ cmd = [
     "--new-eval-seeds", "8205", "8206",
     "--old-eval-seeds", "8207", "8208",
     "--retention-seeds", "8209", "8210",
-    "--seed-offset-step", "3",
     "--seed-hold-generations", SEED_HOLD_GENERATIONS,
     "--device", DEVICE,
     "--ollama-endpoint", OLLAMA_ENDPOINT,
@@ -288,7 +292,9 @@ cmd = [
     "--ollama-temperature", OLLAMA_TEMPERATURE,
     "--ollama-max-requests", OLLAMA_MAX_REQUESTS,
     "--llm-max-training-rng", LLM_MAX_TRAINING_RNG,
+    "--llm-min-iters", LLM_MIN_ITERS,
     "--llm-max-iters", LLM_MAX_ITERS,
+    "--llm-min-eps-per-iter", LLM_MIN_EPS_PER_ITER,
     "--llm-max-eps-per-iter", LLM_MAX_EPS_PER_ITER,
     "--llm-min-steps", LLM_MIN_STEPS,
     "--llm-max-steps", LLM_MAX_STEPS,
