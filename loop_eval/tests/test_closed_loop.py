@@ -401,3 +401,56 @@ def test_offset_plan_custom_step_and_evolution_threading(monkeypatch, tmp_path):
         seed_offset_step=30, dry_run=True)
     assert seen[0]["train"] == [8465, 8466]
     assert seen[1]["train"] == [8495, 8496]
+
+
+def test_offset_plan_can_hold_seed_block_for_multiple_generations():
+    p1 = cl._offset_plan(_plan(), 1, step=3, hold_generations=2)
+    p2 = cl._offset_plan(_plan(), 2, step=3, hold_generations=2)
+    p3 = cl._offset_plan(_plan(), 3, step=3, hold_generations=2)
+    p4 = cl._offset_plan(_plan(), 4, step=3, hold_generations=2)
+    assert p1 == p2
+    assert p3 == p4
+    assert p3.train == (8468, 8469)
+    with pytest.raises(ValueError, match="hold_generations"):
+        cl._offset_plan(_plan(), 1, hold_generations=0)
+
+
+def test_arch_cmd_includes_device(monkeypatch):
+    monkeypatch.setattr(cl, "source_commit", lambda: "deadbeef")
+    gen = cl.build_generation("pool", 1, ("discovery", "finite"), _plan())
+    cand = cl.generate_candidates(gen, "fixed", (0,), "out")[0]
+    cmd = cl._arch_cmd("train", cand, gen, scorer="s.pkl", steps=10,
+                       threads=1, iters=1, eps_per_iter=2,
+                       experiment_tag="t", device="cuda")
+    assert cmd[cmd.index("--device") + 1] == "cuda"
+    with pytest.raises(ValueError, match="device"):
+        cl._arch_cmd("eval", cand, gen, scorer="s.pkl", steps=10,
+                     threads=1, iters=1, eps_per_iter=2,
+                     experiment_tag="t", device="tpu")
+
+
+def test_run_evolution_threads_device_and_seed_hold(monkeypatch, tmp_path):
+    monkeypatch.setattr(cl, "source_commit", lambda: "deadbeef")
+    seen = []
+
+    def fake_run_cycle(*, cycle_id, generation, device="cpu", **kw):
+        seen.append((generation["generation"],
+                     generation["seed_plan"]["train"], device))
+        return {"status": "rejected", "promoted": None,
+                "generation": generation}
+
+    monkeypatch.setattr(cl, "run_cycle", fake_run_cycle)
+    evo = cl.run_evolution(
+        cycle_prefix="demo", pool_id="pool", generations=4,
+        base_plan=_plan(), arch="fixed", training_rngs=(0,),
+        thresholds=cl.GateThresholds(), scorer="s.pkl", steps=10,
+        threads=1, iters=1, eps_per_iter=2, manifest_dir=tmp_path,
+        seed_offset_step=3, seed_hold_generations=2, device="cuda",
+        dry_run=True)
+    assert [x[0] for x in seen] == [1, 2, 3, 4]
+    assert seen[0][1] == seen[1][1]
+    assert seen[2][1] == seen[3][1]
+    assert seen[2][1][0] == seen[0][1][0] + 3
+    assert all(x[2] == "cuda" for x in seen)
+    assert evo["seed_hold_generations"] == 2
+    assert evo["device"] == "cuda"

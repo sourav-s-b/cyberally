@@ -105,35 +105,65 @@ python scripts/kaggle_closed_loop_llm.py \
   --out /kaggle/working/closed_loop_llm
 ```
 
-### Real (small, expensive)
-Requires CAGE4 + torch environment in Kaggle image.
+### Real with local Ollama (small, expensive)
+Requires CAGE4 + torch environment plus a local Ollama endpoint. The LLM is
+called only once per candidate proposal (JSON schema constrained); training and
+evaluation execute separately through `blue.training.architecture_compare`.
 
 ```bash
 python scripts/kaggle_closed_loop_llm.py \
   --mode run \
-  --generations 3 \
-  --candidates-per-generation 4 \
+  --candidate-provider ollama \
+  --ollama-model qwen2.5:3b \
+  --ollama-endpoint http://127.0.0.1:11434 \
+  --generations 4 \
+  --candidates-per-generation 3 \
   --train-seeds 8201 8202 8203 8204 \
   --new-eval-seeds 8205 8206 \
   --old-eval-seeds 8207 8208 \
   --retention-seeds 8209 8210 \
-  --seed-offset-step 3 \
-  --iters 6 --eps-per-iter 4 --steps 400 \
+  --seed-offset-step 3 --seed-hold-generations 2 \
+  --device cuda \
+  --llm-max-iters 4 --llm-max-eps-per-iter 2 --llm-max-steps 200 \
   --out /kaggle/working/closed_loop_llm
 ```
+
+`--seed-hold-generations 2` reuses the same seed block for generations 1-2
+(base 8201-8210) and shifts only for generations 3-4 (+3). Combined with the
+LLM's per-candidate `iters`, a candidate can perform several PPO iterations on
+the same fixed training seeds before held-out evaluation; held-out evaluation
+suites remain disjoint from training seeds. `--device cuda` runs the PPO update
+on GPU when available (`--device cpu` forces CPU; the CybORG simulator itself
+remains CPU-bound).
+
+The LLM proposal step (`loop_eval/llm_candidates.py`) validates every response
+against a strict JSON schema: `arch` in `fixed|set|hybrid`, bounded
+`training_rng`, `iters`, even `eps_per_iter`, `steps`, and a bounded `notes`
+string. Any unexpected/missing field or out-of-range value is rejected and
+logged. Accepted LLM genomes become the actual training candidates via
+`loop_eval.closed_loop.prepare_explicit_candidates`; candidate-controlled paths,
+seed suites and carry-forward init directories are still assigned by the driver.
+Every attempt is appended to `llm_calls.jsonl` with model name/digest, Ollama
+version, prompt hash, raw response, response hash, bounds, usage and
+accept/reject reason.
 
 Scale `--generations` upward only after smoke + one real gated generation is reproducible.
 
 ### Kaggle kernel (`kaggle/closed-loop-llm/`)
 
-`kaggle_closed_loop_llm_smoke.py` clones the task branch, installs CAGE4, and
-extracts the pinned `blue/results/event_time_rl/scorer.pkl` from the tracked
-`blue/assets/dashboard-models.zip` bundle (verifying its SHA-256) before
-running the real orchestrator. Weights remain out of Git; the archive is the
-only tracked copy. Default real-kernel budget is intentionally small
-(2 generations, 2 iterations, 2 episodes/iter, 200 steps) so a gated run
-finishes in Kaggle's CPU session; scale via env vars or the CLI once the
-plumbing is verified.
+`kaggle_closed_loop_llm_smoke.py` clones the task branch, installs CAGE4 (and
+pins `scikit-learn==1.7.2` to match the scorer pickle), extracts the pinned
+`blue/results/event_time_rl/scorer.pkl` from the tracked
+`blue/assets/dashboard-models.zip` bundle (verifying its SHA-256), installs
+`zstd` if needed and Ollama if missing, starts a local server, pulls
+`qwen2.5:3b` (checking both `name` and `model` fields in `/api/tags`), and runs
+the real orchestrator with `--candidate-provider ollama`. The kernel metadata
+enables GPU (`enable_gpu: true`) and the orchestrator passes `--device cuda`
+(or set `CYBERALLY_DEVICE=cpu` to force CPU). Default real-kernel budget is 4
+generations × 3 candidates with `--seed-hold-generations 2`, LLM-bounded
+`iters<=4`, `eps_per_iter<=2`, `steps<=200`, and `max_requests` scaled from
+generations × candidates. Weights remain out of Git; the archive is the only
+tracked copy.
 
 ## 7. Metrics / manifest
 
@@ -156,4 +186,25 @@ Default to Athena/strict_lancer baseline; do not replace dashboard default unles
 
 ## 9. Current limitation
 
-This repo has closed-loop eval plumbing but no proven LLM self-evolving winner. The Kaggle runner added with this plan is for **orchestration/smoke and bounded candidate generation**; real large-scale training requires Kaggle GPU time and should be promoted only on held-out gates.
+This repo has closed-loop eval plumbing and a wired local-Ollama candidate
+proposer, but no proven LLM self-evolving winner. The Kaggle runner added with
+this plan is for **orchestration/smoke and bounded candidate generation**; real
+large-scale training requires longer Kaggle runs and should be promoted only on
+held-out gates.
+
+Recorded real runs:
+- v2 (`kaggle/closed-loop-llm`, deterministic fallback proposal, 2 generations
+  × 1 candidate, 2 iters × 2 eps × 200 steps): real CAGE4 train/eval completed;
+  both generations rejected by the held-out gate (gen-1 new mean −9.75, CI
+  [−35.25, 9.5]; gen-2 new mean −13.5, CI [−35.25, −1.75], old regression
+  −11.5). This run did **not** include an LLM.
+- v3: failed during setup because the Kaggle image lacked `zstd` for the
+  Ollama installer (fixed by installing `zstd` first).
+- v4: Ollama pulled `qwen2.5:3b` but the readiness check only read `name` from
+  `/api/tags` (newer Ollama can return `model`), so it exited before running;
+  fixed by accepting either field.
+- Local real tiny Ollama run (1 generation × 1 candidate, `qwen2.5:3b`,
+  1 iter × 2 eps × 40 steps): Ollama proposed `fixed`, rng 0, and drove real
+  CAGE4 train/eval; gate rejected (new-suite mean 0.0, CI [−0.75, 0.75]).
+- v5 (4 generations × 3 candidates, `qwen2.5:3b`, `--device cuda`,
+  `--seed-hold-generations 2`): pending completion; results to be recorded.

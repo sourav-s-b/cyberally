@@ -4,8 +4,8 @@ from pathlib import Path
 REPO = "https://github.com/sourav-s-b/cyberally.git"
 BRANCH = os.environ.get("CYBERALLY_BRANCH", "blue/closed-loop-llm-kaggle-plan")
 MODE = os.environ.get("CYBERALLY_MODE", "run")  # run|dry-run
-GENERATIONS = os.environ.get("CYBERALLY_GENERATIONS", "2")
-CANDIDATES = os.environ.get("CYBERALLY_CANDIDATES", "2")
+GENERATIONS = os.environ.get("CYBERALLY_GENERATIONS", "4")
+CANDIDATES = os.environ.get("CYBERALLY_CANDIDATES", "3")
 ITERS = os.environ.get("CYBERALLY_ITERS", "2")
 EPS_PER_ITER = os.environ.get("CYBERALLY_EPS_PER_ITER", "2")
 STEPS = os.environ.get("CYBERALLY_STEPS", "200")
@@ -16,6 +16,8 @@ TRAINING_RNGS = SEED.split()
 CANDIDATE_PROVIDER = os.environ.get(
     "CYBERALLY_CANDIDATE_PROVIDER", "ollama" if MODE == "run" else "deterministic"
 )
+DEVICE = os.environ.get("CYBERALLY_DEVICE", "cuda" if MODE == "run" else "cpu")
+SEED_HOLD_GENERATIONS = os.environ.get("CYBERALLY_SEED_HOLD_GENERATIONS", "2")
 OLLAMA_MODEL = os.environ.get("CYBERALLY_OLLAMA_MODEL", "qwen2.5:3b")
 OLLAMA_ENDPOINT = os.environ.get("CYBERALLY_OLLAMA_ENDPOINT", "http://127.0.0.1:11434")
 OLLAMA_SEED = os.environ.get("CYBERALLY_OLLAMA_SEED", "42")
@@ -24,7 +26,7 @@ OLLAMA_MAX_REQUESTS = os.environ.get(
     "CYBERALLY_OLLAMA_MAX_REQUESTS", str(max(8, int(GENERATIONS) * int(CANDIDATES) * 2))
 )
 LLM_MAX_TRAINING_RNG = os.environ.get("CYBERALLY_LLM_MAX_TRAINING_RNG", "4")
-LLM_MAX_ITERS = os.environ.get("CYBERALLY_LLM_MAX_ITERS", "2")
+LLM_MAX_ITERS = os.environ.get("CYBERALLY_LLM_MAX_ITERS", "4")
 LLM_MAX_EPS_PER_ITER = os.environ.get("CYBERALLY_LLM_MAX_EPS_PER_ITER", "2")
 LLM_MIN_STEPS = os.environ.get("CYBERALLY_LLM_MIN_STEPS", "20")
 LLM_MAX_STEPS = os.environ.get("CYBERALLY_LLM_MAX_STEPS", STEPS)
@@ -106,14 +108,26 @@ def ensure_ollama():
             tail = log_path.read_text(errors="replace")[-2000:] if log_path.exists() else ""
             raise SystemExit(f"ollama serve failed to become ready:\n{tail}")
 
-    names = {m.get("name") for m in tags.get("models", [])}
+    def installed_models(payload):
+        out = set()
+        for item in (payload or {}).get("models", []):
+            if isinstance(item, dict):
+                for key in ("name", "model"):
+                    if item.get(key):
+                        out.add(str(item[key]))
+        return out
+
+    names = installed_models(tags)
     if OLLAMA_MODEL not in names:
         print(f"[setup] pulling ollama model {OLLAMA_MODEL}", flush=True)
         run([ollama, "pull", OLLAMA_MODEL], env=env)
     tags = endpoint_ready(OLLAMA_ENDPOINT) or {"models": []}
-    names = {m.get("name") for m in tags.get("models", [])}
+    names = installed_models(tags)
     if OLLAMA_MODEL not in names:
-        raise SystemExit(f"ollama model {OLLAMA_MODEL} is not installed after pull")
+        raise SystemExit(
+            f"ollama model {OLLAMA_MODEL} is not installed after pull; "
+            f"tags={sorted(names)}"
+        )
     print(f"[setup] ollama model ready: {OLLAMA_MODEL}", flush=True)
 
 
@@ -123,8 +137,10 @@ run(["git", "clone", "--depth", "1", "--branch", BRANCH, REPO, str(SRC)])
 os.chdir(SRC)
 print(f"[setup] source={SRC}", flush=True)
 print(
-    "[setup] mode=%s provider=%s generations=%s candidates=%s model=%s"
-    % (MODE, CANDIDATE_PROVIDER, GENERATIONS, CANDIDATES, OLLAMA_MODEL),
+    "[setup] mode=%s provider=%s generations=%s candidates=%s model=%s "
+    "device=%s seed_hold=%s"
+    % (MODE, CANDIDATE_PROVIDER, GENERATIONS, CANDIDATES, OLLAMA_MODEL,
+       DEVICE, SEED_HOLD_GENERATIONS),
     flush=True,
 )
 
@@ -141,6 +157,11 @@ if MODE == "run":
     # Scorer pickle was created with scikit-learn 1.7.2; Kaggle preinstalls 1.6.1.
     run([sys.executable, "-m", "pip", "install", "-q", "--upgrade", "scikit-learn==1.7.2"], check=False)
     run([sys.executable, "-c", "import sklearn; print('sklearn', sklearn.__version__)"], check=False)
+    run([sys.executable, "-c", "import torch; print('torch', torch.__version__, 'cuda', torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else '')"], check=False)
+    if DEVICE == "cuda":
+        rc = run([sys.executable, "-c", "import torch; raise SystemExit(0 if torch.cuda.is_available() else 1)"], check=False)
+        if rc != 0:
+            raise SystemExit("CUDA device requested but torch.cuda.is_available() is false")
     run([sys.executable, "-c", "from blue.core.wrapper import CC4MARLEnv; print('CAGE4 OK')"])
 
 # ---- ensure local Ollama for real LLM candidate proposals ----
@@ -195,6 +216,8 @@ cmd = [
     "--old-eval-seeds", "8207", "8208",
     "--retention-seeds", "8209", "8210",
     "--seed-offset-step", "3",
+    "--seed-hold-generations", SEED_HOLD_GENERATIONS,
+    "--device", DEVICE,
     "--ollama-endpoint", OLLAMA_ENDPOINT,
     "--ollama-model", OLLAMA_MODEL,
     "--ollama-seed", OLLAMA_SEED,

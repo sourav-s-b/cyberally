@@ -3690,3 +3690,35 @@ had printed. No seed was added or selected based on returns; the actual run is
 more extensive (16 seeds per regime per training RNG), and reports will use
 that actual count. Treat it as an evaluation-budget deviation, not as the
 original 8-per-regime protocol.
+
+## Closed-loop LLM candidate evolution (2026-12-30, in progress)
+
+Branch `blue/closed-loop-llm-kaggle-plan` adds an offline, local-Ollama
+candidate proposer to the CAGE4 closed-loop driver. `loop_eval/llm_candidates.py`
+constrains each proposal with a strict JSON schema (architecture, training RNG,
+iterations, even episodes/iteration, steps, bounded notes), validates bounds
+and rejects unexpected/duplicate fields, and logs every request to
+`llm_calls.jsonl` (model/digest, Ollama version, prompt/response hashes, usage,
+accept/reject reason). Accepted candidates drive real
+`blue.training.architecture_compare` train/eval commands; the driver keeps
+control of seeds, paths and carry-forward initialization, and only held-out
+gates can promote a candidate. The driver now also supports `--device
+cpu|cuda` and `--seed-hold-generations N` so generations can reuse a fixed
+training/eval block for several generations before shifting seeds.
+
+Tests: `loop_eval/tests` 65 passed, 1 skipped. Local Ollama dry-run with
+`qwen2.5:3b` accepted 2/2 valid candidates and showed their parameters in the
+actual train/eval commands. Local real tiny run (1 generation × 1 candidate,
+1 iter × 2 eps × 40 steps) accepted the Ollama proposal and completed real
+CAGE4 train/eval; gate rejected (new-suite mean 0.0, CI [−0.75, 0.75]).
+
+Kaggle `souravsreekumar02/cyberally-closed-loop-llm-real`: v2 (deterministic
+provider, no LLM) completed and both generations were rejected by the gate
+(gen-1 new mean −9.75, CI [−35.25, 9.5]; gen-2 new mean −13.5, CI
+[−35.25, −1.75], old regression −11.5). v3 failed on missing `zstd`; v4 pulled
+`qwen2.5:3b` but its `/api/tags` readiness check only read `name` while newer
+Ollama may return `model`. Both setup issues are fixed; the next kernel run
+(v5) uses 4 generations × 3 candidates, `--device cuda`,
+`--seed-hold-generations 2`, and LLM bounds `iters<=4`, `eps_per_iter<=2`,
+`steps<=200`. No LLM candidate has been promoted; do not claim a proven
+self-evolving winner.

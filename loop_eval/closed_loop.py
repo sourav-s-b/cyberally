@@ -366,7 +366,10 @@ def _run(cmd: list[str], *, run_cmd: Callable[[list[str]], None] | None = None,
 
 def _arch_cmd(mode: str, cand: dict, generation: dict, *,
               scorer: str, steps: int, threads: int, iters: int,
-              eps_per_iter: int, experiment_tag: str) -> list[str]:
+              eps_per_iter: int, experiment_tag: str,
+              device: str = "cpu") -> list[str]:
+    if device not in ("cpu", "cuda"):
+        raise ValueError("device must be 'cpu' or 'cuda'")
     plan = generation["seed_plan"]
     cand_steps = _candidate_int(cand, "steps", steps)
     cand_iters = _candidate_int(cand, "iters", iters)
@@ -374,7 +377,8 @@ def _arch_cmd(mode: str, cand: dict, generation: dict, *,
     base = [_python(), "-m", "blue.training.architecture_compare", mode,
             "--arch", cand["arch"], "--scorer", scorer,
             "--train-seeds", *map(str, plan["train"]),
-            "--steps", str(cand_steps), "--threads", str(threads)]
+            "--steps", str(cand_steps), "--threads", str(threads),
+            "--device", device]
     if mode == "train":
         cmd = base + ["--out", cand["out_dir"], "--seed",
                       str(cand["training_rng"]), "--iters", str(cand_iters),
@@ -394,15 +398,18 @@ def _arch_cmd(mode: str, cand: dict, generation: dict, *,
 def evaluate_candidate(cand: dict, generation: dict, thresholds: GateThresholds,
                        *, scorer: str, steps: int, threads: int, iters: int,
                        eps_per_iter: int, experiment_tag: str,
+                       device: str = "cpu",
                        run_cmd: Callable[[list[str]], None] | None = None,
                        dry_run: bool = False) -> dict:
     """Train one candidate and gate it on new / old / retention suites."""
     _run(_arch_cmd("train", cand, generation, scorer=scorer, steps=steps,
                    threads=threads, iters=iters, eps_per_iter=eps_per_iter,
-                   experiment_tag=experiment_tag), run_cmd=run_cmd, dry_run=dry_run)
+                   experiment_tag=experiment_tag, device=device),
+         run_cmd=run_cmd, dry_run=dry_run)
     _run(_arch_cmd("eval", cand, generation, scorer=scorer, steps=steps,
                    threads=threads, iters=iters, eps_per_iter=eps_per_iter,
-                   experiment_tag=experiment_tag), run_cmd=run_cmd, dry_run=dry_run)
+                   experiment_tag=experiment_tag, device=device),
+         run_cmd=run_cmd, dry_run=dry_run)
     eval_path = Path(cand["eval_dir"]) / "eval.json"
     if dry_run and not eval_path.exists():
         # Dry-run: emit a placeholder report so the manifest is structurally valid.
@@ -428,6 +435,7 @@ def evaluate_candidate(cand: dict, generation: dict, thresholds: GateThresholds,
     actor_path = Path(cand["out_dir"]) / "actor.th"
     return {**decision, "arch": cand["arch"],
             "training_rng": cand["training_rng"],
+            "device": device,
             "params": {
                 "iters": _candidate_int(cand, "iters", iters),
                 "eps_per_iter": _candidate_int(cand, "eps_per_iter", eps_per_iter),
@@ -445,6 +453,7 @@ def run_cycle(cycle_id: str, generation: dict, arch: str,
               init_model_dir: str | Path | None = None,
               run_cmd: Callable[[list[str]], None] | None = None,
               dry_run: bool = False,
+              device: str = "cpu",
               candidates: list[dict] | None = None) -> dict:
     """Generate candidates, retrain, gate each, and record the cycle manifest."""
     out_root = Path(manifest_dir) / cycle_id
@@ -462,6 +471,7 @@ def run_cycle(cycle_id: str, generation: dict, arch: str,
         "gate": asdict(thresholds),
         "status": "running",
         "dry_run": bool(dry_run),
+        "device": device,
         "init_model_dir": None if init_model_dir is None else str(init_model_dir),
         "decisions": [],
         "promoted": None,
@@ -477,7 +487,7 @@ def run_cycle(cycle_id: str, generation: dict, arch: str,
             cand, generation, thresholds, scorer=scorer, steps=steps,
             threads=threads, iters=iters, eps_per_iter=eps_per_iter,
             experiment_tag=f"closed-loop:{cycle_id}",
-            run_cmd=run_cmd, dry_run=dry_run)
+            device=device, run_cmd=run_cmd, dry_run=dry_run)
         manifest["decisions"].append({"candidate_id": cand["candidate_id"],
                                       **result})
         eval_path = Path(cand["eval_dir"]) / "eval.json"
@@ -508,17 +518,21 @@ def _plan_from_args(args) -> SeedPlan:
                     retention=tuple(args.retention_seeds))
 
 
-def _offset_plan(base: SeedPlan, generation: int, *, step: int = 10) -> SeedPlan:
+def _offset_plan(base: SeedPlan, generation: int, *, step: int = 10,
+                 hold_generations: int = 1) -> SeedPlan:
     """Deterministically offset a base seed plan per generation.
 
-    Keeps suites disjoint within generation while making generations use
-    different seed blocks. Default step is +10 per generation (gen1=+0),
-    which keeps the default 84xx plan below the 8501+ reserved block for
-    small generation counts. Raises if the shifted plan hits a protected block.
+    Keeps suites disjoint within generation. With ``hold_generations > 1`` the
+    same seed block is reused for that many consecutive generations before
+    shifting, so a generation can consolidate learning on fixed training data
+    before the data block changes. Raises if a shifted plan hits a protected
+    block.
     """
     if generation < 1:
         raise ValueError("generation must be >= 1")
-    off = (generation - 1) * step
+    if hold_generations < 1:
+        raise ValueError("hold_generations must be >= 1")
+    off = ((generation - 1) // hold_generations) * step
     def shift(xs: tuple[int, ...]) -> tuple[int, ...]:
         return tuple(int(x) + off for x in xs)
     plan = SeedPlan(train=shift(base.train), new_eval=shift(base.new_eval),
@@ -571,6 +585,8 @@ def run_evolution(*, cycle_prefix: str, pool_id: str, generations: int,
                   init_model_dir: str | Path | None = None,
                   stop_on_reject: bool = False,
                   seed_offset_step: int = 10,
+                  seed_hold_generations: int = 1,
+                  device: str = "cpu",
                   candidate_provider: Callable[[dict, str | None, list[dict]], list[dict]] | None = None,
                   run_cmd: Callable[[list[str]], None] | None = None,
                   dry_run: bool = False) -> dict:
@@ -594,6 +610,8 @@ def run_evolution(*, cycle_prefix: str, pool_id: str, generations: int,
         "generations_requested": generations,
         "attacker_kind": attacker_kind,
         "llm_models": list(llm_models),
+        "device": device,
+        "seed_hold_generations": seed_hold_generations,
         "status": "running",
         "rounds": [],
         "final_promoted": None,
@@ -605,7 +623,8 @@ def run_evolution(*, cycle_prefix: str, pool_id: str, generations: int,
     history: list[dict] = []
 
     for gen in range(1, generations + 1):
-        plan = _offset_plan(base_plan, gen, step=seed_offset_step)
+        plan = _offset_plan(base_plan, gen, step=seed_offset_step,
+                            hold_generations=seed_hold_generations)
         validate_seed_plan(plan)
         cycle_id = f"{cycle_prefix}-g{gen}"
         attacker_spec = {
@@ -633,7 +652,7 @@ def run_evolution(*, cycle_prefix: str, pool_id: str, generations: int,
             scorer=scorer, steps=steps, threads=threads, iters=iters,
             eps_per_iter=eps_per_iter, manifest_dir=root,
             init_model_dir=current_init, run_cmd=run_cmd, dry_run=dry_run,
-            candidates=explicit_candidates)
+            device=device, candidates=explicit_candidates)
         promoted = manifest.get("promoted")
         promoted_dir = None
         if promoted:
@@ -707,6 +726,11 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--seed-offset-step", type=int, default=10,
                    help="Per-generation seed shift (default +10; must keep "
                         "all shifted suites disjoint and unprotected)")
+    p.add_argument("--seed-hold-generations", type=int, default=1,
+                   help="Reuse the same seed block for this many generations "
+                        "before shifting (default 1 = shift every generation)")
+    p.add_argument("--device", choices=("cpu", "cuda"), default="cpu",
+                   help="Torch device for PPO updates (default cpu)")
     p.add_argument("--manifest-dir", default="blue/results/closed_loop")
     p.add_argument("--dry-run", action="store_true",
                    help="Plan/write manifests and command lines without running training/eval.")
@@ -746,6 +770,8 @@ def main(argv: list[str] | None = None) -> int:
             init_model_dir=args.init_model_dir,
             stop_on_reject=args.stop_on_reject,
             seed_offset_step=args.seed_offset_step,
+            seed_hold_generations=args.seed_hold_generations,
+            device=args.device,
             dry_run=args.dry_run)
         print(json.dumps({"status": evo["status"],
                           "generations": len(evo["rounds"]),
@@ -773,6 +799,7 @@ def main(argv: list[str] | None = None) -> int:
         iters=args.iters, eps_per_iter=args.eps_per_iter,
         manifest_dir=args.manifest_dir,
         init_model_dir=args.init_model_dir,
+        device=args.device,
         dry_run=args.dry_run)
     print(json.dumps({"cycle_id": cycle_id, "status": manifest["status"],
                       "promoted": manifest["promoted"]}, indent=2))

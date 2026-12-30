@@ -118,7 +118,9 @@ def maybe_real_evolve(args, out: Path, plan: SeedPlan, thresholds: GateThreshold
         llm_models=tuple(args.llm_models),
         init_model_dir=args.init_model_dir,
         seed_offset_step=args.seed_offset_step,
+        seed_hold_generations=args.seed_hold_generations,
         stop_on_reject=args.stop_on_reject,
+        device=args.device,
         candidate_provider=candidate_provider,
         dry_run=(args.mode == "dry-run"),
     )
@@ -139,6 +141,8 @@ def main() -> int:
     p.add_argument("--old-eval-seeds", type=int, nargs="+", default=[8207, 8208])
     p.add_argument("--retention-seeds", type=int, nargs="+", default=[8209, 8210])
     p.add_argument("--seed-offset-step", type=int, default=3)
+    p.add_argument("--seed-hold-generations", type=int, default=1)
+    p.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
     p.add_argument("--steps", type=int, default=400)
     p.add_argument("--threads", type=int, default=1)
     p.add_argument("--iters", type=int, default=6)
@@ -173,6 +177,8 @@ def main() -> int:
     p.add_argument("--out", default="/kaggle/working/closed_loop_llm")
     args = p.parse_args()
 
+    if args.seed_hold_generations < 1:
+        p.error("--seed-hold-generations must be >= 1")
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     started = time.time()
@@ -185,7 +191,8 @@ def main() -> int:
     validate_seed_plan(plan)
     # Preflight all shifted plans so a long Kaggle run fails fast, not mid-run.
     for gen in range(1, args.generations + 1):
-        offset = (gen - 1) * args.seed_offset_step
+        block = (gen - 1) // args.seed_hold_generations
+        offset = block * args.seed_offset_step
         shifted = SeedPlan(
             train=tuple(s + offset for s in plan.train),
             new_eval=tuple(s + offset for s in plan.new_eval),
@@ -210,6 +217,8 @@ def main() -> int:
         "generations": args.generations,
         "candidates_per_generation": args.candidates_per_generation,
         "candidate_provider": args.candidate_provider,
+        "device": args.device,
+        "seed_hold_generations": args.seed_hold_generations,
         "seed_plan": {k: list(v) for k, v in plan.suites().items()},
         "gate": thresholds.__dict__,
         "candidate_files": [],
