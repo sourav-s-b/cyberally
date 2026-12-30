@@ -124,6 +124,17 @@ python scripts/kaggle_closed_loop_llm.py \
 
 Scale `--generations` upward only after smoke + one real gated generation is reproducible.
 
+### Kaggle kernel (`kaggle/closed-loop-llm/`)
+
+`kaggle_closed_loop_llm_smoke.py` clones the task branch, installs CAGE4, and
+extracts the pinned `blue/results/event_time_rl/scorer.pkl` from the tracked
+`blue/assets/dashboard-models.zip` bundle (verifying its SHA-256) before
+running the real orchestrator. Weights remain out of Git; the archive is the
+only tracked copy. Default real-kernel budget is intentionally small
+(2 generations, 2 iterations, 2 episodes/iter, 200 steps) so a gated run
+finishes in Kaggle's CPU session; scale via env vars or the CLI once the
+plumbing is verified.
+
 ## 7. Metrics / manifest
 
 Per generation record:
